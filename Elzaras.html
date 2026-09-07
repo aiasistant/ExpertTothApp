@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EXPERT - Élzárási Terminál</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    /* --- ALAPBEÁLLÍTÁSOK --- */
+    * { box-sizing: border-box; }
+    body { font-family: 'Roboto', sans-serif; background-color: #f4f7f9; margin: 0; padding: 0; color: #1e293b; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* --- FEJLÉC ÉS STATISZTIKÁK --- */
+    .top-section { background-color: #ffffff; padding: 20px 30px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
+    .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .title { font-family: 'Poppins', sans-serif; font-size: 28px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px; }
+    .stats { display: flex; gap: 15px; }
+    .stat-box { text-align: left; background: #f8fafc; padding: 12px 20px; border-radius: 12px; border: 1px solid #e2e8f0; min-width: 180px; }
+    .stat-value { font-size: 24px; font-weight: 700; color: #e65100; }
+    .stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 4px; }
+    
+    /* --- KERESŐ SÁV --- */
+    .search-bar-container { margin-bottom: 10px; }
+    .search-bar { width: 100%; padding: 14px 20px; font-size: 16px; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; transition: border 0.2s; }
+    .search-bar:focus { border-color: #e65100; box-shadow: 0 0 0 3px rgba(230, 81, 0, 0.1); }
+    
+    /* --- FŐ GÖRDÜLŐ TARTALOM --- */
+    .main-content { flex-grow: 1; overflow-y: auto; padding: 0 20px 20px 20px; display: flex; flex-direction: column; }
+    
+    /* --- RÖGZÍTETT OSZLOPNEVEK ÉS RÁCS (GRID) --- */
+    .sticky-labels { 
+      display: grid; 
+      grid-template-columns: 15px 1.8fr 2fr 1.5fr 1.5fr 1fr 1.5fr 140px; 
+      gap: 15px; 
+      padding: 15px 15px 15px 0; 
+      background-color: #f4f7f9; 
+      font-size: 11px; 
+      font-weight: 700; 
+      color: #64748b; 
+      text-transform: uppercase; 
+      border-bottom: 1px solid #cbd5e1; 
+      position: sticky; 
+      top: 0; 
+      z-index: 10; 
+      margin-bottom: 10px;
+    }
+    
+    .job-list { display: flex; flex-direction: column; gap: 8px; }
+    
+    .job-row { 
+      display: grid; 
+      grid-template-columns: 15px 1.8fr 2fr 1.5fr 1.5fr 1fr 1.5fr 140px; 
+      gap: 15px; 
+      background: white; 
+      align-items: center; 
+      padding: 12px 15px 12px 0; 
+      border-radius: 12px; 
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05); 
+      transition: transform 0.1s, box-shadow 0.1s; 
+    }
+    .job-row:hover { box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    
+    .state-waiting-prev { opacity: 0.5; background-color: #f1f5f9; }
+    .priority-bar { height: 100%; width: 6px; border-radius: 6px 0 0 6px; }
+    .prio-1 { background-color: #d946ef; } 
+    .prio-2 { background-color: #ef4444; } 
+    .prio-3 { background-color: #f59e0b; } 
+    .prio-4 { background-color: transparent; border-right: 1px solid #e2e8f0; }
+    
+    .cell { display: flex; flex-direction: column; font-size: 15px; overflow: hidden; }
+    .val { font-weight: 600; color: #334155; white-space: nowrap; text-overflow: ellipsis; }
+    .link { color: #2563eb; text-decoration: none; cursor: pointer; }
+    .link-disabled { color: #94a3b8; cursor: pointer; }
+    .highlight { font-size: 17px; color: #e65100; font-weight: 700; }
+    .cell-error { color: #dc2626 !important; font-weight: 700; }
+    
+    /* --- GOMBOK --- */
+    .btn-group { display: flex; gap: 5px; width: 100%; }
+    .btn { padding: 10px 15px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; color: white; text-transform: uppercase; font-size: 13px; transition: opacity 0.2s; width: 100%; }
+    .btn-start { background-color: #0f172a; }
+    .btn-done { background-color: #10b981; }
+    .btn-saving { background-color: #94a3b8; cursor: wait; }
+    
+    /* --- MODAL (MSGBOX) ÉS LOADER --- */
+    #msgBoxOverlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); z-index: 9999; justify-content: center; align-items: center; }
+    #msgBox { background: white; padding: 35px; border-radius: 20px; text-align: center; max-width: 450px; width: 90%; border-top: 8px solid #e65100; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); }
+    .msg-text { font-size: 18px; font-weight: 600; color: #1e293b; margin-bottom: 25px; line-height: 1.5; }
+    .msg-btn { background: #0f172a; color: white; padding: 12px 40px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
+    #loader { text-align: center; padding: 100px; font-size: 20px; font-weight: 600; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="top-section">
+    <div class="header-bar">
+      <div class="title">Élzárási Terminál</div>
+      <div class="stats">
+        <div class="stat-box" style="border-color: #10b981;">
+          <div class="stat-label" style="color: #059669;">Azonnal Élzárható</div>
+          <div class="stat-value" id="stat-ready" style="color: #059669;">0 m</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Várakozó összesen</div>
+          <div class="stat-value" id="stat-all">0 m</div>
+        </div>
+      </div>
+    </div>
+    <div class="search-bar-container">
+      <input type="text" class="search-bar" id="searchInput" placeholder="Keresés projekt, vevő vagy szín alapján...">
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="sticky-labels">
+      <div></div>
+      <div style="text-align: left;">Projekt / Mappa</div>
+      <div style="text-align: left;">Vevő</div>
+      <div style="text-align: center;">Anyag Színe</div>
+      <div style="text-align: center;">Élzáró Típus</div>
+      <div style="text-align: center;">Hossz</div>
+      <div style="text-align: center;">Tároló</div>
+      <div style="text-align: center;">Művelet</div>
+    </div>
+    
+    <div id="loader">ADATOK FRISSÍTÉSE... ⏳</div>
+    <div class="job-list" id="jobContainer" style="display:none;"></div>
+  </div>
+
+  <div id="msgBoxOverlay">
+    <div id="msgBox">
+      <div class="msg-text" id="msgBoxContent"></div>
+      <button class="msg-btn" onclick="closeMsg()">Értettem</button>
+    </div>
+  </div>
+
+  <script>
+    var jobs = [];
+    var searchTerm = "";
+
+    window.onload = function() {
+      document.getElementById('searchInput').addEventListener('input', function(e) {
+        searchTerm = e.target.value.toLowerCase();
+        renderJobs();
+      });
+      loadData();
+      setInterval(silentRefresh, 120000); 
+    };
+
+    function loadData() {
+      document.getElementById('loader').style.display = 'block';
+      document.getElementById('jobContainer').style.display = 'none';
+
+      google.script.run
+        .withSuccessHandler(function(data) {
+          if (!data) {
+            document.getElementById('loader').innerHTML = '❌ Hiba: Nem érkezett adat.';
+            return;
+          }
+          jobs = data;
+          document.getElementById('loader').style.display = 'none';
+          document.getElementById('jobContainer').style.display = 'flex';
+          sortJobs();
+          renderJobs();
+        })
+        .withFailureHandler(function(err) {
+          document.getElementById('loader').innerHTML = '❌ Hiba a betöltéskor: ' + err.message;
+        })
+        .getLiveElzarasData();
+    }
+
+    function silentRefresh() {
+      google.script.run.withSuccessHandler(function(data) {
+        if(data) {
+          jobs = data;
+          sortJobs();
+          renderJobs();
+        }
+      }).getLiveElzarasData();
+    }
+
+    function sortJobs() { 
+      jobs.sort(function(a, b) { return a.prioCode - b.prioCode; }); 
+    }
+
+    function renderJobs() {
+      try {
+        var container = document.getElementById('jobContainer');
+        container.innerHTML = '';
+        var sA = 0;
+        var sR = 0;
+
+        jobs.forEach(function(job, index) {
+          var targetStr = String(job.id || "") + " " + String(job.vevo || "") + " " + String(job.szin || "") + " " + String(job.elzaro || "");
+          if (searchTerm && targetStr.toLowerCase().indexOf(searchTerm) === -1) return;
+
+          var w = String(job.workflow || "").replace(/\s/g, '').replace(/\./g, ',');
+          var c = String(job.completed || "").replace(/\s/g, '').replace(/\./g, ',');
+          var rem = w;
+          if (c && rem.indexOf(c) === 0) {
+            rem = rem.substring(c.length);
+            if(rem.charAt(0) === ',') rem = rem.substring(1);
+          }
+
+          var isW = rem.split(",")[0] !== "2"; 
+          var taroloVal = String(job.tarolo || "").toLowerCase().trim();
+          var isS = !taroloVal || taroloVal === "rendelve"; 
+
+          sA += job.hossz;
+          if (!isW && !isS) sR += job.hossz;
+          
+          var idT = (isW ? "⏳ " : (isS ? "⚠️ " : "📁 ")) + String(job.id || "");
+          var linkH = (job.link === "#")
+            ? '<span class="val link-disabled" onclick="openMsg(\'' + job.id + ' projektszámhoz nincs mappa.\')">' + idT + '</span>'
+            : '<a href="' + job.link + '" class="val link" target="_blank">' + idT + '</a>';
+
+          var btnHtml = '';
+          if (job.status === "Mentés alatt") {
+            btnHtml = '<button class="btn btn-saving" disabled>Mentés... ⏳</button>';
+          } else if (job.status === "Folyamatban") {
+            btnHtml = '<button class="btn btn-done" onclick="finishJob(' + index + ', ' + job.rowNumber + ')">Kész</button>';
+          } else {
+            btnHtml = '<button class="btn btn-start" onclick="startJob(' + index + ')">Indít</button>';
+          }
+
+          var rowClass = isW ? 'job-row state-waiting-prev' : 'job-row';
+          var taroloClass = isS ? 'cell-error' : 'val';
+
+          // Középre igazítás beállítása az oszlopokra (align-items: center a specifikus div-eken)
+          var rowHtml = '<div class="' + rowClass + '">' +
+            '<div class="priority-bar prio-' + job.prioCode + '"></div>' +
+            '<div class="cell" style="align-items: flex-start;">' + linkH + '</div>' +
+            '<div class="cell" style="align-items: flex-start;"><span class="val">' + (job.vevo || "") + '</span></div>' +
+            '<div class="cell" style="align-items: center;"><span class="val">' + (job.szin || "") + '</span></div>' +
+            '<div class="cell" style="align-items: center;"><span class="val">' + (job.elzaro || "") + '</span></div>' +
+            '<div class="cell" style="align-items: center;"><span class="val highlight">' + Math.round(job.hossz) + ' m</span></div>' +
+            '<div class="cell" style="align-items: center;"><span class="' + taroloClass + '">' + (job.tarolo || "-") + '</span></div>' +
+            '<div class="btn-group" style="justify-content: center;">' + btnHtml + '</div>' +
+          '</div>';
+
+          container.innerHTML += rowHtml;
+        });
+
+        // Felső statisztikák kerekítése (Math.round)
+        document.getElementById('stat-all').innerText = Math.round(sA) + " m";
+        document.getElementById('stat-ready').innerText = Math.round(sR) + " m";
+        
+      } catch (err) {
+        document.getElementById('jobContainer').innerHTML = '<div style="color:red; padding:20px;">Hiba a rajzolásnál: ' + err.message + '</div>';
+        document.getElementById('jobContainer').style.display = 'block';
+      }
+    }
+
+    function openMsg(t) {
+      document.getElementById('msgBoxContent').innerText = t;
+      document.getElementById('msgBoxOverlay').style.display = 'flex';
+    }
+
+    function closeMsg() {
+      document.getElementById('msgBoxOverlay').style.display = 'none';
+    }
+
+    function startJob(i) {
+      jobs[i].status = "Folyamatban";
+      renderJobs();
+      google.script.run.startElzarasJobInSheet(jobs[i].rowNumber);
+    }
+
+    function finishJob(i, r) {
+      jobs[i].status = "Mentés alatt";
+      renderJobs();
+      google.script.run
+        .withSuccessHandler(function() {
+          jobs.splice(i, 1);
+          renderJobs();
+        })
+        .withFailureHandler(function(err) {
+          openMsg("Hiba mentéskor: " + err.message);
+          jobs[i].status = "Folyamatban";
+          renderJobs();
+        })
+        .finishElzarasJob(r);
+    }
+  </script>
+</body>
+</html>

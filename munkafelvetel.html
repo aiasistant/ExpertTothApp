@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expert-Tóth Kft. - Munkafelvétel</title>
+    <style>
+        :root {
+            --primary-bg: #f4f6f8; --container-bg: #ffffff; --text-main: #333333; --text-muted: #666666;
+            --border-color: #d1d5db; --accent-color: #d97706; --accent-hover: #b45309; --input-bg: #f9fafb; --header-bg: #1f2937;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: var(--primary-bg); color: var(--text-main); margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .terminal-container { background-color: var(--container-bg); width: 100%; max-width: 1000px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); overflow: hidden; border: 1px solid var(--border-color); }
+        header { background-color: var(--header-bg); color: white; padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid var(--accent-color); }
+        .logo-container img { max-height: 80px; border-radius: 4px; }
+        .header-meta { display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+        .meta-row { display: flex; align-items: center; gap: 10px; }
+        .clickable-label { cursor: pointer; font-weight: bold; color: var(--accent-color); text-decoration: underline; text-decoration-style: dotted; }
+        
+        header input, header select { padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 14px; width: 160px; font-family: inherit; }
+        header select { cursor: pointer; }
+
+        .btn-save-proj { background-color: #059669; color: white; border: none; padding: 7px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; transition: background-color 0.2s;}
+        .btn-save-proj:hover { background-color: #047857; }
+
+        .form-section { padding: 30px; }
+        .grid-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+        .form-group { display: flex; flex-direction: column; margin-bottom: 15px; position: relative;}
+        .form-group label { font-weight: 600; font-size: 14px; margin-bottom: 5px; color: var(--text-muted); }
+        .form-group input { padding: 10px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 15px; background: var(--input-bg); }
+        .total-input { font-size: 18px !important; font-weight: bold; color: #166534 !important; background-color: #dcfce7 !important; border: 2px solid #22c55e !important; }
+        .val-input { font-family: monospace; font-weight: bold; color: #dc2626; background-color: #fee2e2 !important; }
+        h3.section-title { margin-top: 0; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid var(--primary-bg); color: var(--header-bg); display: flex; justify-content: space-between; }
+        .btn-primary { background-color: var(--accent-color); color: white; border: none; padding: 12px 24px; font-size: 16px; font-weight: bold; border-radius: 4px; cursor: pointer; }
+        .btn-small { background-color: #4b5563; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        
+        /* Modalok */
+        .modal-overlay { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 30px; border-radius: 8px; width: 600px; }
+        #loading { color: var(--accent-color); font-size: 12px; display: none; position: absolute; right: 10px; top: 35px; }
+        #proj-loading { color: #fbbf24; font-size: 12px; font-style: italic; }
+    </style>
+</head>
+<body>
+    <div class="terminal-container">
+        <header>
+            <div class="logo-container">
+                <?!= HtmlService.createHtmlOutputFromFile('logo_base64').getContent(); ?>
+            </div>
+            <div class="header-meta">
+                <div class="meta-row">
+                    <span id="id-type-label" class="clickable-label" onclick="toggleIdType()" title="Kattints az Ajánlat / Rendelés közötti váltáshoz!">Rendelésszám:</span>
+                    <select id="order-id" onchange="orderIdChanged()">
+                        <option value="">Válassz ügyfelet!</option>
+                    </select>
+                    <!-- ÚJ MENTÉS GOMB -->
+                    <button class="btn-save-proj" onclick="saveProjectNumber()">💾 Mentés</button>
+                    <span id="proj-loading" style="display:none;">Mentés...</span>
+                </div>
+                <div class="meta-row"><label>Dátum:</label><input type="date" id="current-date"></div>
+                <div class="meta-row"><label style="color:#fbbf24">Vállalási határidő:</label><input type="date" id="delivery-date"></div>
+            </div>
+        </header>
+        <div class="form-section">
+            <div class="grid-layout">
+                <div>
+                    <h3 class="section-title">Megrendelő adatai <button class="btn-small" onclick="openCustomerModal()">✏️ Módosítás / Új</button></h3>
+                    <div class="form-group">
+                        <label>Megrendelő keresése:</label>
+                        <input type="text" id="cust-nev" list="customer-list" onchange="customerSelected()" placeholder="Név beírása...">
+                        <datalist id="customer-list"></datalist>
+                        <span id="loading">Adatok betöltése...</span>
+                    </div>
+                    <div class="form-group"><label>Cégnév:</label><input type="text" id="cust-cegnev"></div>
+                    <div class="form-group"><label>Telefonszám:</label><input type="text" id="cust-telefon"></div>
+                    <div class="form-group"><label>E-mail:</label><input type="text" id="cust-email"></div>
+                    
+                    <input type="hidden" id="cust-rowIdx" value="0">
+                    <input type="hidden" id="cust-adoszam"><input type="hidden" id="cust-cim"><input type="hidden" id="cust-kapcsolat">
+                    <input type="hidden" id="cust-kedvezmeny" value="0"><input type="hidden" id="cust-fizetes"><input type="hidden" id="cust-megjegyzes">
+                </div>
+                <div>
+                    <h3 class="section-title">Pénzügyi adatok</h3>
+                    <div class="form-group"><label>Kedvezmény:</label><input type="text" id="display-kedvezmeny" readonly></div>
+                    <div class="form-group"><label>Teljes ár:</label><input type="text" class="val-input" value="#VALUE!" readonly></div>
+                    <div class="form-group"><label>Előleg:</label><input type="text" class="val-input" value="0"></div>
+                    <div class="form-group"><label>Végösszeg:</label><input type="text" class="total-input" value="#VALUE!" readonly></div>
+                </div>
+            </div>
+            <div class="actions">
+                <button class="btn-primary" onclick="openCuttingModule()">➕ Szabászat hozzáadása</button>
+                <button class="btn btn-secondary" disabled style="opacity: 0.6; cursor: not-allowed;" title="Hamarosan...">🪚 Munkalap rendelés (Hamarosan)</button>
+<button class="btn btn-secondary" disabled style="opacity: 0.6; cursor: not-allowed;" title="Hamarosan...">🔩 Szerelvény rendelés (Hamarosan)</button>
+            </div>
+        </div>
+    </div>
+    <div id="customerModal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="border-bottom:2px solid var(--accent-color); padding-bottom:10px;">Ügyfél Adatlap</h2>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; margin-top:20px;">
+                <div class="form-group"><label>Belső név:</label><input type="text" id="mod-nev"></div>
+                <div class="form-group"><label>Hivatalos Cégnév:</label><input type="text" id="mod-cegnev"></div>
+                <div class="form-group"><label>Adószám:</label><input type="text" id="mod-adoszam"></div>
+                <div class="form-group"><label>Cím:</label><input type="text" id="mod-cim"></div>
+                <div class="form-group"><label>Telefonszám:</label><input type="text" id="mod-telefon"></div>
+                <div class="form-group"><label>E-mail:</label><input type="text" id="mod-email"></div>
+                <div class="form-group"><label>Kedvezmény (%):</label><input type="number" id="mod-kedvezmeny"></div>
+                <div class="form-group"><label>Fizetési mód:</label><input type="text" id="mod-fizetes"></div>
+            </div>
+            <div style="text-align:right; margin-top:25px;">
+                <button class="btn-small" onclick="closeCustomerModal()" style="padding:10px 20px; background:#6b7280; margin-right:10px;">Mégse</button>
+                <button class="btn-primary" id="btn-save-cust" onclick="saveCustomer()">✅ Mentés az adatbázisba</button>
+            </div>
+        </div>
+    </div>
+    <div id="customAlertModal" class="modal-overlay" style="z-index: 2000;">
+        <div class="modal-content" style="width:350px; text-align:center;">
+            <h3 id="customAlertMessage">Üzenet</h3>
+            <button class="btn-primary" onclick="closeCustomAlert()" style="margin-top:20px;">Rendben</button>
+        </div>
+    </div>
+    <script>
+        let allCustomers = [];
+        let currentMaxProjectNum = 0; 
+        let dbSavedId = ""; // Ezt tárolja, hogy az Excel jelenleg mit tud erről a projektről
+
+        const fieldsToSave = [
+            'order-id', 'current-date', 'delivery-date',
+            'cust-nev', 'cust-cegnev', 'cust-telefon', 'cust-email',
+            'cust-rowIdx', 'cust-adoszam', 'cust-cim', 'cust-kapcsolat',
+            'cust-kedvezmeny', 'cust-fizetes', 'cust-megjegyzes',
+            'display-kedvezmeny'
+        ];
+
+        function saveToSession() {
+            let sessionData = {};
+            fieldsToSave.forEach(id => {
+                let el = document.getElementById(id);
+                if (el) sessionData[id] = el.value;
+            });
+            sessionData['id-type-label'] = document.getElementById('id-type-label').innerText;
+            sessionData['order-options'] = document.getElementById('order-id').innerHTML; 
+            sessionData['dbSavedId'] = dbSavedId; // Memória is tudja a régi azonosítót
+            sessionStorage.setItem('munkafelvetelData', JSON.stringify(sessionData));
+        }
+
+        function loadFromSession() {
+            let savedStr = sessionStorage.getItem('munkafelvetelData');
+            if (savedStr) {
+                let sessionData = JSON.parse(savedStr);
+                
+                if (sessionData['order-options']) {
+                    document.getElementById('order-id').innerHTML = sessionData['order-options'];
+                }
+
+                fieldsToSave.forEach(id => {
+                    let el = document.getElementById(id);
+                    if (el && sessionData[id] !== undefined) {
+                        el.value = sessionData[id];
+                    }
+                });
+                
+                if (sessionData['id-type-label']) {
+                    document.getElementById('id-type-label').innerText = sessionData['id-type-label'];
+                }
+                
+                if (sessionData['dbSavedId'] !== undefined) {
+                    dbSavedId = sessionData['dbSavedId'];
+                }
+            } else {
+                document.getElementById('current-date').value = new Date().toISOString().split('T')[0];
+            }
+        }
+
+        document.addEventListener('input', function(e) {
+            if (fieldsToSave.includes(e.target.id)) { saveToSession(); }
+        });
+
+        function showCustomAlert(msg) {
+            document.getElementById('customAlertMessage').innerText = msg;
+            document.getElementById('customAlertModal').style.display = 'flex';
+        }
+        function closeCustomAlert() { document.getElementById('customAlertModal').style.display = 'none'; }
+        
+        function orderIdChanged() {
+            let select = document.getElementById('order-id');
+            let val = select.value;
+            dbSavedId = val; // Ha kézzel átvált másik opcióra, beállítjuk a dbSavedId-t erre az újra
+            
+            let label = document.getElementById('id-type-label');
+            if (val === "") return;
+
+            if (val.startsWith('A')) {
+                label.innerText = 'Ajánlatszám:';
+            } else {
+                label.innerText = 'Rendelésszám:';
+            }
+            saveToSession();
+        }
+
+        // CSAK A FELÜLETET VÁLTJA ÁT (NINCS AUTOMATIKUS MENTÉS)
+        function toggleIdType() {
+            let custName = document.getElementById('cust-nev').value;
+            if (!custName || custName === "--- Új ügyfél (Üres) ---") {
+                showCustomAlert("Előbb válassz egy ügyfelet!");
+                return;
+            }
+            
+            const label = document.getElementById('id-type-label');
+            const select = document.getElementById('order-id');
+            let oldId = select.value;
+            if (oldId === "") return;
+
+            let isCurrentlyOffer = label.innerText.includes('Ajánlat');
+            let newIsOffer = !isCurrentlyOffer;
+            
+            label.innerText = newIsOffer ? 'Ajánlatszám:' : 'Rendelésszám:';
+            
+            let newId = "";
+            if (newIsOffer) {
+                newId = oldId.startsWith('A') ? oldId : ('A' + oldId);
+            } else {
+                newId = oldId.startsWith('A') ? oldId.substring(1) : oldId;
+            }
+            
+            let selectedOpt = select.options[select.selectedIndex];
+            selectedOpt.value = newId;
+            
+            if (selectedOpt.text.includes('➕ Új:')) {
+                selectedOpt.text = '➕ Új: ' + newId;
+            } else {
+                selectedOpt.text = newId;
+            }
+
+            saveToSession();
+        }
+
+        // ÚJ MENTÉS FUNKCIÓ
+        function saveProjectNumber() {
+            let custName = document.getElementById('cust-nev').value;
+            if (!custName || custName === "--- Új ügyfél (Üres) ---") {
+                showCustomAlert("Előbb válassz egy ügyfelet a mentéshez!");
+                return;
+            }
+            
+            let select = document.getElementById('order-id');
+            let currentVal = select.value;
+            if (currentVal === "") {
+                showCustomAlert("Nincs kiválasztva rendelésszám!");
+                return;
+            }
+
+            document.getElementById('proj-loading').innerText = "Mentés...";
+            document.getElementById('proj-loading').style.display = 'inline';
+            
+            google.script.run.withSuccessHandler(function(savedId) {
+                document.getElementById('proj-loading').style.display = 'none';
+                document.getElementById('proj-loading').innerText = "Frissítés...";
+                
+                // Levesszük a plusz jelet, ha eddig új volt
+                let selectedOpt = select.options[select.selectedIndex];
+                if (selectedOpt.text.includes('➕ Új:')) {
+                    selectedOpt.text = savedId;
+                }
+                
+                dbSavedId = savedId; // Sikeres mentés után frissítjük a referenciát
+                saveToSession();
+                showCustomAlert("Projektszám sikeresen elmentve az adatbázisba: " + savedId);
+            }).toggleProjectStatusInDB(dbSavedId, currentVal, custName);
+        }
+
+        window.onload = function() {
+            loadFromSession();
+            document.getElementById('loading').style.display = 'block';
+            google.script.run.withSuccessHandler(function(data) {
+                allCustomers = data;
+                const dl = document.getElementById('customer-list');
+                dl.innerHTML = '<option value="--- Új ügyfél (Üres) ---">';
+                data.forEach(c => { let o = document.createElement('option'); o.value = c.nev; dl.appendChild(o); });
+                document.getElementById('loading').style.display = 'none';
+            }).getCustomers();
+        };
+
+        function customerSelected() {
+            const val = document.getElementById('cust-nev').value;
+            if (val === "--- Új ügyfél (Üres) ---" || val.trim() === "") {
+                clearFields(); return;
+            }
+            const c = allCustomers.find(i => i.nev === val);
+            if (c) {
+                let k = parseFloat(c.kedvezmeny) || 0;
+                if (k > 0 && k <= 1) k = Math.round(k * 100);
+                document.getElementById('cust-rowIdx').value = c.rowIdx;
+                document.getElementById('cust-cegnev').value = c.cegnev;
+                document.getElementById('cust-telefon').value = c.telefon;
+                document.getElementById('cust-email').value = c.email;
+                document.getElementById('display-kedvezmeny').value = k + "%";
+                document.getElementById('cust-kedvezmeny').value = k;
+                document.getElementById('cust-adoszam').value = c.adoszam;
+                document.getElementById('cust-cim').value = c.cim;
+                
+                document.getElementById('proj-loading').style.display = 'inline';
+                google.script.run.withSuccessHandler(function(data) {
+                    updateProjectDropdown(data);
+                    document.getElementById('proj-loading').style.display = 'none';
+                    saveToSession(); 
+                }).getProjectData(c.nev);
+            }
+        }
+
+        function updateProjectDropdown(data) {
+            const select = document.getElementById('order-id');
+            select.innerHTML = '';
+            
+            currentMaxProjectNum = data.maxId || 0;
+            let nextNum = currentMaxProjectNum + 1;
+            
+            let isOffer = document.getElementById('id-type-label').innerText.includes('Ajánlat');
+            let newIdStr = isOffer ? ('A' + nextNum) : (nextNum.toString());
+            
+            let optNew = document.createElement('option');
+            optNew.value = newIdStr;
+            optNew.text = '➕ Új: ' + newIdStr;
+            select.appendChild(optNew);
+            
+            data.projects.forEach(p => {
+                let o = document.createElement('option');
+                o.value = p; o.text = p;
+                select.appendChild(o);
+            });
+            
+            select.value = newIdStr;
+            dbSavedId = newIdStr; 
+        }
+
+        function clearFields() {
+            document.getElementById('cust-rowIdx').value = 0; document.getElementById('cust-cegnev').value = "";
+            document.getElementById('cust-telefon').value = ""; document.getElementById('cust-email').value = "";
+            document.getElementById('display-kedvezmeny').value = "0%"; document.getElementById('cust-nev').value = "";
+            document.getElementById('order-id').innerHTML = '<option value="">Válassz ügyfelet!</option>';
+            saveToSession();
+        }
+
+        function openCustomerModal() {
+            document.getElementById('mod-nev').value = document.getElementById('cust-nev').value;
+            document.getElementById('mod-cegnev').value = document.getElementById('cust-cegnev').value;
+            document.getElementById('mod-telefon').value = document.getElementById('cust-telefon').value;
+            document.getElementById('mod-email').value = document.getElementById('cust-email').value;
+            document.getElementById('mod-kedvezmeny').value = document.getElementById('cust-kedvezmeny').value;
+            document.getElementById('customerModal').style.display = 'flex';
+        }
+        function closeCustomerModal() { document.getElementById('customerModal').style.display = 'none'; }
+        
+        function saveCustomer() {
+            let data = {
+                rowIdx: parseInt(document.getElementById('cust-rowIdx').value),
+                nev: document.getElementById('mod-nev').value,
+                cegnev: document.getElementById('mod-cegnev').value,
+                telefon: document.getElementById('mod-telefon').value,
+                email: document.getElementById('mod-email').value,
+                kedvezmeny: parseFloat(document.getElementById('mod-kedvezmeny').value) / 100 || 0,
+                adoszam: document.getElementById('mod-adoszam').value,
+                cim: document.getElementById('mod-cim').value
+            };
+            if (!data.nev) { showCustomAlert("Név kötelező!"); return; }
+            google.script.run.withSuccessHandler(function(res) {
+                showCustomAlert(res); closeCustomerModal();
+            }).saveOrUpdateCustomer(data);
+        }
+
+        function openCuttingModule() {
+            let custName = document.getElementById('cust-nev').value;
+            let select = document.getElementById('order-id');
+            let orderId = select.value;
+
+            // VÉDELEM 1: Van kiválasztott ügyfél?
+            if (!custName || custName === "--- Új ügyfél (Üres) ---" || custName.trim() === "") {
+                showCustomAlert("⚠️ Kérlek, a szabászat megnyitása előtt válassz egy megrendelőt!");
+                return;
+            }
+
+            // VÉDELEM 2: Van kiválasztott projektszám?
+            if (orderId === "") {
+                showCustomAlert("⚠️ Kérlek, válassz vagy hozz létre egy rendelésszámot a szabászat megnyitása előtt!");
+                return;
+            }
+
+            // VÉDELEM 3: El van mentve a projektszám? (Ha még ott a "➕ Új:" felirat, akkor nincs mentve!)
+            let selectedOpt = select.options[select.selectedIndex];
+            if (selectedOpt.text.includes('➕ Új:')) {
+                showCustomAlert("⚠️ Ezt az új projektszámot még nem véglegesítetted!\n\nKérlek, kattints a '💾 Mentés' gombra a fejlécben, mielőtt megnyitnád a szabászatot.");
+                return;
+            }
+
+            // Ha idáig eljutott, minden szabályos és el van mentve!
+            google.script.run.megnyitSzabaszatModul(custName, orderId);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f8; margin: 0; padding: 10px; overflow: hidden; }
+        .container { display: flex; flex-direction: column; height: 98vh; background: white; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .header { background: #1f2937; color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #d97706; }
+        .header-info { display: flex; flex-direction: column; gap: 2px; }
+        .notice-bar { background-color: #fef3c7; color: #92400e; padding: 5px 15px; font-weight: bold; font-size: 13px; text-align: center; border-bottom: 1px solid #d1d5db; }
+        
+        .grid-container { flex-grow: 1; overflow-x: auto; overflow-y: auto; border: 1px solid #d1d5db; margin: 5px; }
+        table { border-collapse: collapse; width: 100%; table-layout: fixed; min-width: 1750px; }
+        th { position: sticky; top: 0; background: #f3f4f6; border: 1px solid #d1d5db; padding: 4px; font-size: 10px; z-index: 10; color: #374151; text-align: center; vertical-align: middle; height: 85px; }
+        td { border: 1px solid #d1d5db; padding: 0; height: 28px; }
+        
+        .th-auto { background-color: #9ca3af !important; color: white !important; }
+        .error-bg { background-color: #fca5a5 !important; transition: background-color 0.3s; }
+        input.readonly-auto { background-color: #e5e7eb !important; color: #4b5563 !important; cursor: not-allowed; }
+        .price-cell { background-color: #f3f4f6 !important; color: #1f2937 !important; text-align: right !important; padding-right: 5px !important;}
+        .price-total-cell { background-color: #fef3c7 !important; color: #b45309 !important; font-weight: bold !important; font-size: 13px !important;}
+        
+        .clickable-cell { background-color: #e0f2fe !important; color: #0284c7 !important; cursor: pointer !important; font-weight: bold; }
+        .clickable-cell:hover { background-color: #bae6fd !important; }
+
+        .vertical-text { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; white-space: nowrap; font-size: 10px; }
+
+        input[type="text"], input[type="number"] { width: 100%; height: 100%; border: none; padding: 0 2px; box-sizing: border-box; font-size: 12px; outline: none; text-align: center; min-width: 0; background: transparent; }
+        input:focus { background: #fffbeb; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        input[type="checkbox"] { transform: scale(1.1); cursor: pointer; display: block; margin: auto; }
+        input[type="checkbox"]:disabled { opacity: 0.4; cursor: not-allowed; }
+        input.edge-cell { font-size: 11px !important; padding: 0 !important; }
+
+        .col-id { width: 30px; background: #f9fafb; font-weight: bold; font-size: 10px; text-align: center; }
+        .col-szinkod { width: 95px; } .col-anyagnev { width: 160px; } .col-dim { width: 60px; } .col-vas { width: 32px; } 
+        .col-db { width: 35px; } .col-tiny { width: 36px; } .col-check { width: 28px; } 
+        .col-extra { width: 85px; } .col-price { width: 80px; }
+
+        .footer { padding: 10px 20px; background: #f9fafb; border-top: 1px solid #d1d5db; display: flex; justify-content: space-between; align-items: center; }
+        .btn { padding: 8px 15px; border-radius: 4px; border: none; font-weight: bold; cursor: pointer; }
+        .btn-add { background: #4b5563; color: white; font-size: 12px; }
+        .btn-success { background: #059669; color: white; font-size: 14px; }
+        .btn-secondary { background: #6b7280; color: white; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-close-icon { background: transparent; border: none; color: white; font-size: 22px; cursor: pointer; padding: 0 10px; transition: color 0.3s; }
+        .btn-close-icon:hover { color: #fca5a5; }
+
+        .modal-overlay { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 25px; border-radius: 8px; width: 400px; text-align: center; }
+        .modal-buttons { margin-top: 20px; display: flex; justify-content: center; gap: 15px; }
+        
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; margin-top: 15px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-size: 12px; font-weight: bold; margin-bottom: 3px; color: #374151; }
+        .form-group input[type="text"], .form-group input[type="number"], .form-group select { border: 1px solid #d1d5db; border-radius: 4px; padding: 6px; height: 30px; text-align: left; font-family: inherit;}
+        .form-group input[type="checkbox"] { margin: 0; margin-top: 5px; transform: scale(1.3); transform-origin: left center;}
+
+        tr.duplung-child td { background-color: #f9fafb; border-top: 2px dashed #9ca3af; }
+        tr.duplung-child td.col-id { background-color: #e5e7eb; color: #b45309; font-style: italic; }
+        tr.osszerajz-child td { background-color: #f9fafb; border-top: 1px dotted #9ca3af; }
+        tr.osszerajz-child td.col-id { background-color: #e5e7eb; color: #047857; font-weight: bold; font-style: italic; }
+        tr.visszavagas-child td { background-color: #fef2f2; border-top: 2px solid #ef4444; }
+        tr.visszavagas-child td.col-id { background-color: #fecaca; color: #b91c1c; font-weight: bold; }
+
+        tr.duplung-child input[readonly], tr.duplung-child input:disabled,
+        tr.osszerajz-child input[readonly].readonly-auto, tr.osszerajz-child input:disabled.readonly-auto,
+        tr.visszavagas-child input[readonly], tr.visszavagas-child input:disabled { background-color: transparent !important; color: #6b7280 !important; cursor: not-allowed; }
+        tr.visszavagas-child input { background-color: #fef2f2 !important; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <div class="header-info">
+                <span style="font-size: 16px; font-weight: bold;">Tételes Szabásjegyzék</span>
+                <div>
+                    <button class="btn btn-add" onclick="addMoreRows(100)">+ 100 sor</button>
+                    <span style="font-size: 10px; color: #ccc; margin-left:10px; font-style: italic;">Ctrl+V támogatott</span>
+                </div>
+            </div>
+            <button class="btn-close-icon" onclick="attemptClose()" title="Vissza az előző oldalra">✖</button>
+        </div>
+        <div class="notice-bar">⚠️ KÉSZ MÉRETEK (mm)</div>
+
+        <div class="grid-container">
+            <table id="cuttingTable">
+                <thead>
+                    <tr>
+                        <th class="col-id">#</th>
+                        <th class="col-szinkod">Anyag / Színkód</th>
+                        <th class="col-anyagnev th-auto">Anyag neve</th>
+                        <th class="col-dim">Hosszúság</th>
+                        <th class="col-dim">Szélesség</th>
+                        <th class="col-vas th-auto"><div class="vertical-text">Vastagság</div></th>
+                        <th class="col-check th-auto"><div class="vertical-text">Erezett</div></th>
+                        <th class="col-db">Db</th>
+                        <th class="col-tiny"><div class="vertical-text">Elöl</div></th>
+                        <th class="col-tiny"><div class="vertical-text">Hátul</div></th>
+                        <th class="col-tiny"><div class="vertical-text">Bal</div></th>
+                        <th class="col-tiny"><div class="vertical-text">Jobb</div></th>
+                        <th class="col-szinkod">Élzáró szín</th>
+                        <th class="col-anyagnev">Alkatrész neve</th>
+                        <th class="col-extra">Extra info 1</th>
+                        <th class="col-extra">Extra info 2</th>
+                        <th class="col-extra">Extra info 3<br>(Munkák)</th>
+                        <th class="col-extra">Extra info 4</th>
+                        <th class="col-extra">Munkafolyamat</th>
+                        <th class="col-extra">Cnc munkák</th>
+                        <th class="col-check"><div class="vertical-text">Duplung</div></th>
+                        <th class="col-check"><div class="vertical-text">Dup. más</div></th>
+                        <th class="col-check"><div class="vertical-text">Összerajz.</div></th>
+                        <th class="col-price" style="background:#fef3c7;">Ár összesen</th>
+                        <th class="col-price">Egyéb ár ö.</th>
+                        <th class="col-price">Anyag ár ö.</th>
+                        <th class="col-price">Élzárás ár ö.</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="footer">
+            <button class="btn btn-secondary" onclick="attemptClose()">🔙 Visszalépés (Mégse)</button>
+            <button class="btn btn-success" id="btn-finalize" onclick="confirmFinalize()">✅ ADATOK VÉGLEGESÍTÉSE</button>
+        </div>
+    </div>
+
+    <datalist id="material-list"></datalist><datalist id="edge-color-list"></datalist>
+    <datalist id="edge-list"><option value="0,4"><option value="1"><option value="2"></datalist>
+    <datalist id="dl-szinkod"></datalist><datalist id="dl-szelesseg"></datalist><datalist id="dl-vastagsag"></datalist>
+    <datalist id="dl-felulet"></datalist><datalist id="dl-beszallito"></datalist><datalist id="dl-beszkodo"></datalist>
+
+    <div id="munkafolyamatModal" class="modal-overlay">
+        <div class="modal-content" style="width: 500px;">
+            <h3 style="margin-top:0; border-bottom: 2px solid #d97706; padding-bottom:10px;">Munkafolyamatok sorrendje</h3>
+            <p style="font-size:12px; color:#6b7280; text-align:left; margin-bottom:15px;">Válaszd ki a folyamatokat sorrendben! (Húzd az elemeket az átrendezéshez)</p>
+            <div style="display:flex; gap:10px; margin-bottom:15px;">
+                <select id="mf-select" style="flex-grow:1; padding:8px; border-radius:4px; border:1px solid #d1d5db;"></select>
+                <button class="btn btn-primary" onclick="addMunkafolyamat()">➕ Hozzáad</button>
+            </div>
+            <div id="mf-kosar" style="text-align: left; min-height: 100px; max-height: 250px; overflow-y: auto; padding: 10px; background:#f9fafb; border:1px solid #d1d5db; border-radius:4px;"></div>
+            <div class="modal-buttons" style="margin-top:20px;">
+                <button class="btn btn-secondary" onclick="closeMunkafolyamatModal()">Mégse / Bezár</button>
+                <button class="btn btn-success" onclick="saveMunkafolyamat()">✅ Sorrend mentése</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="egyebMunkakModal" class="modal-overlay">
+        <div class="modal-content" style="width: 500px;">
+            <h3 style="margin-top:0; border-bottom: 2px solid #d97706; padding-bottom:10px;">Egyéb megmunkálások hozzáadása</h3>
+            <div id="egyebMunkakList" style="text-align: left; max-height: 350px; overflow-y: auto; padding-right: 10px;"></div>
+            <div class="modal-buttons" style="margin-top:20px;">
+                <button class="btn btn-secondary" onclick="closeEgyebMunkakModal()">Mégse</button>
+                <button class="btn btn-success" onclick="saveEgyebMunkak()">✅ Munkák mentése</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="cncMunkakModal" class="modal-overlay">
+        <div class="modal-content" style="width: 500px;">
+            <h3 style="margin-top:0; border-bottom: 2px solid #d97706; padding-bottom:10px;">CNC megmunkálások hozzáadása</h3>
+            <div id="cncMunkakList" style="text-align: left; max-height: 350px; overflow-y: auto; padding-right: 10px;"></div>
+            <div class="modal-buttons" style="margin-top:20px;">
+                <button class="btn btn-secondary" onclick="closeCncMunkakModal()">Mégse</button>
+                <button class="btn btn-success" onclick="saveCncMunkak()">✅ Munkák mentése</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="exitConfirmModal" class="modal-overlay" style="z-index: 3000;"><div class="modal-content"><h3 style="margin-top:0; color: #dc2626;">Figyelem!</h3><p>Még nem véglegesítetted a szabásjegyzéket. Biztosan visszalépsz mentés nélkül?</p><div class="modal-buttons"><button class="btn btn-secondary" onclick="document.getElementById('exitConfirmModal').style.display='none'">Mégse (Maradok)</button><button class="btn btn-danger" onclick="document.getElementById('exitConfirmModal').style.display='none'; goBack();">Igen, visszalépek</button></div></div></div>
+    <div id="edgePromptModal" class="modal-overlay"><div class="modal-content" style="width: 450px;"><h3 style="margin-top:0; color: #dc2626;">Ismeretlen élzáró szín!</h3><p id="edgePromptMsg" style="font-size: 14px; margin-bottom: 20px;"></p><div class="modal-buttons"><button class="btn btn-secondary" onclick="closeEdgePrompt()">Mégse (Törlés)</button><button class="btn btn-primary" onclick="openNewEdgeForm()">➕ Új élzáró hozzáadása</button></div></div></div>
+    <div id="newEdgeModal" class="modal-overlay"><div class="modal-content" style="width: 550px;"><h3 style="margin-top:0; border-bottom: 2px solid #d97706; padding-bottom:10px;">Új élzáró rögzítése</h3><div class="form-grid"><div class="form-group"><label>Színkód *</label><input type="text" id="ne-szinkod" list="dl-szinkod"></div><div class="form-group"><label>Felület *</label><input type="text" id="ne-felulet" list="dl-felulet"></div><div class="form-group"><label>Szélesség *</label><input type="text" id="ne-szelesseg" list="dl-szelesseg"></div><div class="form-group"><label>Vastagság *</label><input type="text" id="ne-vastagsag" list="dl-vastagsag"></div><div class="form-group"><label>Beszállító</label><input type="text" id="ne-beszallito" list="dl-beszallito"></div><div class="form-group"><label>Beszállító kódja</label><input type="text" id="ne-beszkodo" list="dl-beszkodo"></div><div class="form-group"><label>Eladási bruttó ár/fm</label><input type="number" id="ne-ar"></div><div class="form-group"><label>Odaadjuk?</label><input type="checkbox" id="ne-odaadjuk" checked></div></div><div class="modal-buttons" style="margin-top: 25px;"><button class="btn btn-secondary" onclick="closeNewEdgeModal()">Mégse</button><button class="btn btn-success" id="btn-save-edge" onclick="submitNewEdge()">✅ Mentés az adatbázisba</button></div></div></div>
+
+    <div id="osszerajzModal" class="modal-overlay"><div class="modal-content" style="width: 400px;"><h3 style="margin-top:0; border-bottom: 2px solid #d97706; padding-bottom:10px;">Összerajz beállítása</h3><div class="form-group" style="margin-bottom:15px; text-align: left;"><label>Elemek száma összesen (2-10):</label><select id="osszerajz-db" style="width:100%; height: 35px; padding: 4px 8px; border:1px solid #d1d5db; border-radius:4px; font-size: 14px; box-sizing: border-box;"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div><div class="form-group" style="margin-bottom:20px; text-align:left;"><label>Melyik méret legyen fix (öröklődő)?</label><div style="margin-top:10px; display: flex; gap: 20px;"><label style="font-weight:normal; cursor:pointer; display:flex; align-items:center;"><input type="radio" name="osszerajz-fix" value="hossz" checked style="transform:scale(1.2); margin:0 8px 0 0;"> Hosszúság</label><label style="font-weight:normal; cursor:pointer; display:flex; align-items:center;"><input type="radio" name="osszerajz-fix" value="szel" style="transform:scale(1.2); margin:0 8px 0 0;"> Szélesség</label></div></div><div class="modal-buttons"><button class="btn btn-secondary" onclick="cancelOsszerajz()">Mégse</button><button class="btn btn-success" onclick="applyOsszerajz()">Kész</button></div></div></div>
+    <div id="confirmModal" class="modal-overlay"><div class="modal-content"><h3 style="margin-top:0;">Véglegesítés és Exportálás</h3><p>Kívánja elmenteni a szabásjegyzék adatait az Összesített Táblába?</p><div class="modal-buttons"><button class="btn btn-secondary" onclick="closeModal()">Nem</button><button class="btn btn-success" onclick="handleFinalize()">Igen</button></div></div></div>
+    <div id="alertModal" class="modal-overlay" style="z-index: 2000;"><div class="modal-content" style="width:350px;"><h3 id="alertTitle" style="margin-top:0;">Értesítés</h3><p id="alertMessage"></p><div class="modal-buttons"><button class="btn btn-success" onclick="closeAlert()">Rendben</button></div></div></div>
+
+    <script>
+        const metaCustomerName = "<?= customerName ?>";
+        const metaOrderId = "<?= orderId ?>";
+
+        let currentTotalRows = 0;
+        let materialDB = {};
+        let edgeColorDB = [];
+        let egyebMunkakDB = [];
+        let cncMunkakDB = [];
+        let munkafolyamatDB = [];
+
+        let laborPrices = {};
+        let edgeMaterialPrices = [];
+
+        let pendingEdgeCell = null;
+        let pendingOsszerajzTr = null;
+        let pendingEgyebTr = null;
+        let pendingCncTr = null;
+        let pendingMfTr = null;
+        let currentMfCart = [];
+        let draggedMfIndex = null;
+        let isSaved = false;
+        const allowedEdges = ["", "0,4", "1", "2", "0.4"];
+
+        window.onload = function() {
+            addMoreRows(150);
+
+            google.script.run.withSuccessHandler(res => {
+                materialDB = res.db;
+                const dataList = document.getElementById('material-list');
+                res.keys.forEach(item => { let opt = document.createElement('option'); opt.value = item; dataList.appendChild(opt); });
+            }).getMaterialList();
+
+            google.script.run.withSuccessHandler(res => {
+                edgeColorDB = res;
+                const dataList = document.getElementById('edge-color-list');
+                res.forEach(item => { let opt = document.createElement('option'); opt.value = item; dataList.appendChild(opt); });
+            }).getEdgeColorList();
+
+            google.script.run.withSuccessHandler(res => {
+                const populate = (id, arr) => { const dl = document.getElementById(id);
+                arr.forEach(val => { let opt = document.createElement('option'); opt.value = val; dl.appendChild(opt); }); };
+                populate('dl-szinkod', res.szinkod); populate('dl-szelesseg', res.szelesseg); populate('dl-vastagsag', res.vastagsag); populate('dl-felulet', res.felulet); populate('dl-beszallito', res.beszallito); populate('dl-beszkodo', res.beszkodo);
+            }).getEdgeDropdownData();
+
+            google.script.run.withSuccessHandler(res => { egyebMunkakDB = res; }).getEgyebMunkak();
+            google.script.run.withSuccessHandler(res => { cncMunkakDB = res; }).getCncMunkak();
+            google.script.run.withSuccessHandler(res => { munkafolyamatDB = res; }).getMunkafolyamatok();
+            google.script.run.withSuccessHandler(res => { laborPrices = res; }).getElzarasMunkadijak();
+            google.script.run.withSuccessHandler(res => { edgeMaterialPrices = res; }).getElzaroAnyagArak();
+        };
+
+        function attemptClose() { if (isSaved) { goBack(); } else { document.getElementById('exitConfirmModal').style.display = 'flex'; } }
+        function goBack() { google.script.run.withSuccessHandler(function() { google.script.host.close(); }).munkafelvetelMegnyitasa(); }
+
+        function addMoreRows(count) {
+            const tableBody = document.querySelector('#cuttingTable tbody');
+            if(!tableBody) return;
+            let fragment = document.createDocumentFragment();
+            for (let i = 0; i < count; i++) {
+                currentTotalRows++;
+                let tr = document.createElement('tr');
+                tr.setAttribute('data-egyeb-ar', '0');
+                tr.setAttribute('data-cnc-ar', '0');
+
+                tr.innerHTML = `
+                    <td class="col-id">${currentTotalRows}</td>
+                    <td><input type="text" class="cell" data-row="${currentTotalRows}" data-col="0" list="material-list"></td>
+                    <td><input type="text" class="cell" data-row="${currentTotalRows}" data-col="1"></td>
+                    <td><input type="number" class="cell" data-row="${currentTotalRows}" data-col="2"></td>
+                    <td><input type="number" class="cell" data-row="${currentTotalRows}" data-col="3"></td>
+                    <td><input type="number" class="cell" data-row="${currentTotalRows}" data-col="4" maxlength="2"></td>
+                    <td><input type="checkbox" class="cell-check" data-row="${currentTotalRows}" data-col="5"></td>
+                    <td><input type="number" class="cell" data-row="${currentTotalRows}" data-col="6" maxlength="3"></td>
+                    <td><input type="text" class="cell edge-cell" data-row="${currentTotalRows}" data-col="7" list="edge-list"></td>
+                    <td><input type="text" class="cell edge-cell" data-row="${currentTotalRows}" data-col="8" list="edge-list"></td>
+                    <td><input type="text" class="cell edge-cell" data-row="${currentTotalRows}" data-col="9" list="edge-list"></td>
+                    <td><input type="text" class="cell edge-cell" data-row="${currentTotalRows}" data-col="10" list="edge-list"></td>
+                    <td><input type="text" class="cell" data-row="${currentTotalRows}" data-col="11" list="edge-color-list"></td>
+                    <td><input type="text" class="cell" data-row="${currentTotalRows}" data-col="12"></td>
+                    <td><input type="text" class="cell" data-row="${currentTotalRows}" data-col="13"></td>
+                    <td><input type="text" class="cell" data-row="${currentTotalRows}" data-col="14"></td>
+                    <td><input type="text" class="cell clickable-cell" data-row="${currentTotalRows}" data-col="15" readonly placeholder="Hozzáadás..."></td>
+                    <td><input type="text" class="cell" data-row="${currentTotalRows}" data-col="16"></td>
+                    <td><input type="text" class="cell clickable-cell" data-row="${currentTotalRows}" data-col="17" readonly placeholder="Folyamat..."></td>
+                    <td><input type="text" class="cell clickable-cell" data-row="${currentTotalRows}" data-col="18" readonly placeholder="Cnc..."></td>
+                    <td><input type="checkbox" class="cell-check" data-row="${currentTotalRows}" data-col="19"></td>
+                    <td><input type="checkbox" class="cell-check" data-row="${currentTotalRows}" data-col="20"></td>
+                    <td><input type="checkbox" class="cell-check" data-row="${currentTotalRows}" data-col="21"></td>
+                    <td><input type="text" class="cell readonly-auto price-cell price-total-cell" data-row="${currentTotalRows}" data-col="22" readonly tabindex="-1"></td>
+                    <td><input type="text" class="cell readonly-auto price-cell" data-row="${currentTotalRows}" data-col="23" readonly tabindex="-1"></td>
+                    <td><input type="text" class="cell readonly-auto price-cell" data-row="${currentTotalRows}" data-col="24" readonly tabindex="-1"></td>
+                    <td><input type="text" class="cell readonly-auto price-cell" data-row="${currentTotalRows}" data-col="25" readonly tabindex="-1"></td>
+                `;
+                fragment.appendChild(tr);
+            }
+            tableBody.appendChild(fragment);
+        }
+
+        // ================= KOSARAK =================
+        function openMunkafolyamatModal(tr) {
+            pendingMfTr = tr; currentMfCart = [];
+            let currentVal = tr.querySelector('[data-col="17"]').value || "";
+            if (currentVal) {
+                let kodok = currentVal.split(',');
+                kodok.forEach(k => { let match = munkafolyamatDB.find(m => m.kod === k); if (match) currentMfCart.push(match); else currentMfCart.push({kod: k, nev: k}); });
+            }
+            let select = document.getElementById('mf-select'); select.innerHTML = '<option value="">-- Válassz munkafolyamatot --</option>';
+            munkafolyamatDB.forEach(m => { let opt = document.createElement('option'); opt.value = m.kod; opt.text = `${m.kod} - ${m.nev}`; select.appendChild(opt); });
+            renderMfCart(); document.getElementById('munkafolyamatModal').style.display = 'flex';
+        }
+        function addMunkafolyamat() { let select = document.getElementById('mf-select'); let kod = select.value; if (!kod) return;
+            let match = munkafolyamatDB.find(m => m.kod === kod); if (match) { currentMfCart.push(match); renderMfCart(); } select.value = ""; }
+        function removeMf(index) { currentMfCart.splice(index, 1); renderMfCart(); }
+        function renderMfCart() {
+            let container = document.getElementById('mf-kosar'); container.innerHTML = "";
+            if (currentMfCart.length === 0) { container.innerHTML = '<span style="color:#9ca3af; font-size:13px; font-style:italic;">Még nincs hozzáadva munkafolyamat...</span>'; return; }
+            currentMfCart.forEach((m, idx) => {
+                let div = document.createElement('div'); div.draggable = true; div.style.display = 'flex'; div.style.alignItems = 'center'; div.style.justifyContent = 'space-between'; div.style.padding = '8px';
+                div.style.background = '#ffffff'; div.style.border = '1px solid #d1d5db'; div.style.marginBottom = '5px'; div.style.borderRadius = '4px'; div.style.cursor = 'grab';
+                div.style.transition = 'all 0.2s';
+                div.innerHTML = `<div style="font-size:13px; pointer-events:none; display:flex; align-items:center;"><span style="color:#9ca3af; margin-right:10px; font-size:16px;">☰</span><span><b style="color:#d97706; margin-right:5px;">${idx+1}.</b> <b style="color:#374151;">${m.kod}</b> - ${m.nev}</span></div><button style="background:transparent; border:none; color:#ef4444; cursor:pointer; font-size:16px; font-weight:bold;"
+                onclick="removeMf(${idx})" title="Törlés">✖</button>`;
+                div.addEventListener('dragstart', function(e) { draggedMfIndex = idx; this.style.opacity = '0.4'; }); div.addEventListener('dragover', function(e) { e.preventDefault(); this.style.borderTop = '3px solid #d97706'; });
+                div.addEventListener('dragleave', function(e) { this.style.borderTop = '1px solid #d1d5db'; });
+                div.addEventListener('drop', function(e) { e.preventDefault(); this.style.borderTop = '1px solid #d1d5db'; let targetIndex = idx; if (draggedMfIndex !== null && draggedMfIndex !== targetIndex) { let draggedItem = currentMfCart.splice(draggedMfIndex, 1)[0]; currentMfCart.splice(targetIndex, 0, draggedItem); renderMfCart(); } });
+                div.addEventListener('dragend', function(e) { this.style.opacity = '1'; draggedMfIndex = null; renderMfCart(); }); container.appendChild(div);
+            });
+        }
+        function closeMunkafolyamatModal() { document.getElementById('munkafolyamatModal').style.display = 'none'; pendingMfTr = null; }
+        function saveMunkafolyamat() { 
+            if (!pendingMfTr) return; 
+            let val = currentMfCart.map(m => m.kod).join(','); 
+            pendingMfTr.querySelector('[data-col="17"]').value = val; 
+            pendingMfTr.setAttribute('data-manual-mf', 'true');
+            updateTotalAr(pendingMfTr); 
+            closeMunkafolyamatModal(); 
+        }
+
+        function openEgyebMunkakModal(tr) {
+            pendingEgyebTr = tr; let listContainer = document.getElementById('egyebMunkakList'); listContainer.innerHTML = '';
+            if (egyebMunkakDB.length === 0) { listContainer.innerHTML = '<p style="color:red;">Nincsenek feltöltve egyéb munkák!</p>'; }
+            let currentVal = tr.querySelector('[data-col="15"]').value || "";
+            egyebMunkakDB.forEach((munka, index) => {
+                if (munka && munka.nev && munka.nev.toLowerCase().includes('duplung')) return;
+                let isChecked = currentVal.includes(munka.nev); let savedDb = 1;
+                if (isChecked) { let match = currentVal.match(new RegExp(munka.nev.replace(/[\-\[\]\/\{\}\(\)\*\+\?\.\\\^\$\|]/g, "\\$&") + "\\s*\\((\\d+)x\\)")); if (match && match[1]) savedDb = parseInt(match[1]); }
+                let div = document.createElement('div'); div.style.display = 'flex'; div.style.alignItems = 'center'; div.style.marginBottom = '10px'; div.style.padding = '5px'; div.style.background = '#f9fafb';
+                div.style.borderRadius = '4px';
+                div.innerHTML = `<input type="checkbox" id="em-cb-${index}" value="${munka.nev}" data-ar="${munka.ar}" ${isChecked ? 'checked' : ''} style="transform: scale(1.3); margin:0 15px 0 5px; cursor:pointer;"><label for="em-cb-${index}" style="flex-grow: 1; font-size: 14px; cursor:pointer;">${munka.nev} <br><span style="color:#059669; font-size:12px;">${munka.ar} Ft / ${munka.egyseg}</span></label><input type="number" id="em-db-${index}" min="1" value="${savedDb}" style="width: 60px; padding: 6px; border: 1px solid #d1d5db; border-radius: 4px; text-align:center;"
+                ${isChecked ? '' : 'disabled'}><span style="font-size:12px; margin-left:5px;">db</span>`;
+                listContainer.appendChild(div); document.getElementById(`em-cb-${index}`).addEventListener('change', function(e) { document.getElementById(`em-db-${index}`).disabled = !e.target.checked; });
+            });
+            document.getElementById('egyebMunkakModal').style.display = 'flex';
+        }
+        function closeEgyebMunkakModal() { document.getElementById('egyebMunkakModal').style.display = 'none'; pendingEgyebTr = null; }
+        function saveEgyebMunkak() {
+            if (!pendingEgyebTr) return; let names = []; let totalAr = 0; let checkedCount = 0;
+            egyebMunkakDB.forEach((munka, index) => {
+                let cb = document.getElementById(`em-cb-${index}`);
+                if (cb && cb.checked) { checkedCount++; let db = parseInt(document.getElementById(`em-db-${index}`).value) || 1; names.push(`${munka.nev} (${db}x)`); totalAr += (munka.ar * db); }
+            });
+            if (checkedCount > 5) { showAlert("Hiba", "Max 5 egyéb munka választható!"); return; }
+            pendingEgyebTr.querySelector('[data-col="15"]').value = names.join(', '); pendingEgyebTr.setAttribute('data-egyeb-ar', totalAr); updateTotalAr(pendingEgyebTr); document.getElementById('egyebMunkakModal').style.display = 'none'; pendingEgyebTr = null;
+        }
+
+        function openCncMunkakModal(tr) {
+            pendingCncTr = tr; let listContainer = document.getElementById('cncMunkakList'); listContainer.innerHTML = ''; let currentVal = tr.querySelector('[data-col="18"]').value || ""; let isProgramIrasFoglalt = false;
+            document.querySelectorAll('#cuttingTable tbody tr').forEach(row => { if (row !== pendingCncTr) { let cncCell = row.querySelector('[data-col="18"]'); if (cncCell && cncCell.value.includes('Program írás')) { isProgramIrasFoglalt = true; } } });
+            cncMunkakDB.forEach((munka, index) => {
+                let isChecked = currentVal.includes(munka.nev); let savedDb = 1;
+                if (isChecked) { let match = currentVal.match(new RegExp(munka.nev.replace(/[\-\[\]\/\{\}\(\)\*\+\?\.\\\^\$\|]/g, "\\$&") + "\\s*\\((\\d+)x\\)")); if (match && match[1]) savedDb = parseInt(match[1]); }
+                let isProgramIras = munka.nev === 'Program írás'; let isEgyeb = munka.nev.toLowerCase() === 'egyéb'; let disableCb = isProgramIras && isProgramIrasFoglalt;
+                let div = document.createElement('div'); div.style.display = 'flex'; div.style.alignItems = 'center'; div.style.marginBottom = '10px'; div.style.padding = '5px'; div.style.background = '#f9fafb';
+                div.style.borderRadius = '4px';
+                div.innerHTML = `<input type="checkbox" id="cnc-cb-${index}" value="${munka.nev}" data-ar="${munka.ar}" ${isChecked ? 'checked' : ''} ${disableCb ?
+                'disabled' : ''} style="transform: scale(1.3); margin:0 15px 0 5px; cursor:pointer;"><label for="cnc-cb-${index}" style="flex-grow: 1; font-size: 14px; cursor:pointer; ${disableCb ? 'color:#9ca3af;'
+                : ''}">${munka.nev} ${disableCb ? '<b style="color:#ef4444; font-size:11px;">(Már hozzáadva!)</b>' : ''} <br><span style="color:${disableCb ? '#9ca3af' : '#059669'}; font-size:12px;">${munka.ar} Ft / ${munka.egyseg}</span></label><input type="number" id="cnc-db-${index}" min="1" value="${isEgyeb ? savedDb : 1}" style="width: 60px; padding: 6px; border: 1px solid #d1d5db; border-radius: 4px; text-align:center;"
+                ${isChecked && isEgyeb ? '' : 'disabled'} ${!isEgyeb ? 'readonly' : ''}><span style="font-size:12px; margin-left:5px;">db</span>`;
+                listContainer.appendChild(div); document.getElementById(`cnc-cb-${index}`).addEventListener('change', function(e) { let dbInput = document.getElementById(`cnc-db-${index}`); if (!isEgyeb) { dbInput.value = 1; } else { dbInput.disabled = !e.target.checked; } });
+            });
+            document.getElementById('cncMunkakModal').style.display = 'flex';
+        }
+        function closeCncMunkakModal() { document.getElementById('cncMunkakModal').style.display = 'none'; pendingCncTr = null; }
+        function saveCncMunkak() {
+            if (!pendingCncTr) return; let names = []; let totalAr = 0;
+            cncMunkakDB.forEach((munka, index) => { let cb = document.getElementById(`cnc-cb-${index}`); if (cb && cb.checked) { let isEgyeb = munka.nev.toLowerCase() === 'egyéb'; let db = isEgyeb ? (parseInt(document.getElementById(`cnc-db-${index}`).value) || 1) : 1; names.push(`${munka.nev} (${db}x)`); if (munka.nev !== 'Program írás') { totalAr += (munka.ar * db); } } });
+            pendingCncTr.querySelector('[data-col="18"]').value = names.join(', '); pendingCncTr.setAttribute('data-cnc-ar', totalAr); updateTotalAr(pendingCncTr); document.getElementById('cncMunkakModal').style.display = 'none'; pendingCncTr = null;
+        }
+
+// ================= AZ OKOS MUNKAFOLYAMAT AUTOMATIKA! =================
+        function autoFillMunkafolyamat(tr) {
+            if (tr.getAttribute('data-manual-mf') === 'true') return;
+
+            let tasks = [];
+            function addTask(searchKod, searchNevKeyword, overrideSuly = null) {
+                let match = munkafolyamatDB.find(m => m.kod === searchKod && m.nev.toLowerCase().includes(searchNevKeyword.toLowerCase()));
+                if(!match) match = munkafolyamatDB.find(m => m.kod === searchKod); 
+                if(match) {
+                    let suly = overrideSuly !== null ? overrideSuly : match.suly;
+                    if(!tasks.some(t => t.kod === match.kod && t.suly === suly)) { tasks.push({ kod: match.kod, suly: suly }); }
+                }
+            }
+
+            let hasDim = tr.querySelector('[data-col="2"]').value.trim() !== "" || tr.querySelector('[data-col="3"]').value.trim() !== "";
+            if (hasDim) addTask("1", "szab"); 
+
+            let isDuplung = tr.querySelector('[data-col="19"]').checked || tr.querySelector('[data-col="20"]').checked || tr.classList.contains('duplung-child');
+            let isVisszavagasKicsi = tr.classList.contains('has-visszavagas-70') || tr.classList.contains('has-visszavagas-dupla') || tr.classList.contains('visszavagas-child');
+            
+            let hasEdge = ["7", "8", "9", "10"].some(col => tr.querySelector(`[data-col="${col}"]`).value.trim() !== "");
+            if (hasEdge) addTask("2", "élzár"); 
+
+            let hasCnc = tr.querySelector('[data-col="18"]').value.trim() !== "";
+            if (hasCnc) addTask("3", "cnc"); 
+
+            let hasEgyeb = tr.querySelector('[data-col="15"]').value.trim() !== "";
+            if (hasEgyeb) addTask("4", "szerelvény");
+
+            if (isDuplung) {
+                addTask("6", "duplung"); 
+                addTask("1", "visszavágás", 30); 
+            }
+            if (isVisszavagasKicsi && !isDuplung) { addTask("1", "visszavágás", 45); }
+
+            tasks.sort((a, b) => a.suly - b.suly);
+            
+            // VISSZAÁLLÍTVA SZÓKÖZ NÉLKÜLI FORMÁTUMRA A TERMINÁLOK BIZTONSÁGA ÉRDEKÉBEN!
+            tr.querySelector('[data-col="17"]').value = tasks.map(t => t.kod).join(",");
+        }
+
+        // ================= DINAMIKUS ÁRSZÁMÍTÁS =================
+        function updateTotalAr(tr) {
+            let dbVal = parseFloat(tr.querySelector('[data-col="6"]').value) || 0;
+            if (dbVal <= 0) { 
+                tr.querySelector('[data-col="25"]').value = ""; tr.querySelector('[data-col="24"]').value = ""; 
+                tr.querySelector('[data-col="23"]').value = ""; tr.querySelector('[data-col="22"]').value = ""; 
+                return; 
+            }
+
+            let szinkod = tr.querySelector('[data-col="0"]').value.trim();
+            let boardThickness = parseFloat(tr.querySelector('[data-col="4"]').value) || 0;
+            let isDuplung = tr.querySelector('[data-col="19"]') && tr.querySelector('[data-col="19"]').checked;
+            let isDupMas = tr.querySelector('[data-col="20"]') && tr.querySelector('[data-col="20"]').checked;
+            
+            let isDuplungChild = tr.classList.contains('duplung-child');
+            let isVisszavagasChild = tr.classList.contains('visszavagas-child');
+            let isChild = isDuplungChild || isVisszavagasChild;
+
+            let edgeColor = tr.querySelector('[data-col="11"]').value.trim();
+            let h = parseFloat(tr.querySelector('[data-col="2"]').value) || 0;
+            let s = parseFloat(tr.querySelector('[data-col="3"]').value) || 0;
+
+            let m2 = (h * s) / 1000000;
+            let unitPrice = (materialDB[szinkod] && materialDB[szinkod].ar) ? materialDB[szinkod].ar : 0;
+            let totalBoardPrice = m2 * unitPrice * dbVal;
+            tr.querySelector('[data-col="24"]').value = totalBoardPrice > 0 ? Math.round(totalBoardPrice) + " Ft" : "";
+
+            // A Visszavágás (70-es) gyerek teljesen INGYENES, mert az ár a szülőben van!
+            if (isVisszavagasChild) {
+                tr.querySelector('[data-col="25"]').value = ""; tr.querySelector('[data-col="24"]').value = ""; 
+                tr.querySelector('[data-col="23"]').value = ""; tr.querySelector('[data-col="22"]').value = "";
+                autoFillMunkafolyamat(tr);
+                return;
+            }
+
+            // A Duplung (hátlap) gyerek viszont PÉNZBE KERÜL!
+            if (isDuplungChild) {
+                tr.querySelector('[data-col="25"]').value = ""; tr.querySelector('[data-col="23"]').value = ""; 
+                tr.querySelector('[data-col="22"]').value = Math.round(totalBoardPrice) + " Ft";
+                autoFillMunkafolyamat(tr);
+                return;
+            }
+
+            let sides = [ { val: tr.querySelector('[data-col="7"]').value, dim: h }, { val: tr.querySelector('[data-col="8"]').value, dim: h }, { val: tr.querySelector('[data-col="9"]').value, dim: s }, { val: tr.querySelector('[data-col="10"]').value, dim: s } ];
+            let totalEdgeLabor = 0; let totalEdgeMaterial = 0;
+            let refWidth = (isDuplung || isDupMas) ? "42" : (boardThickness > 20 ? "28" : "22");
+
+            sides.forEach(side => {
+                if (!allowedEdges.includes(side.val) || side.val === "") return;
+                let m = side.dim / 1000;
+                let sk = side.val.replace('.',',');
+                let lKey = edgeColor.substring(0,2).toUpperCase() === "FP" || edgeColor.substring(0,2).toUpperCase() === "SN" ?
+                edgeColor.substring(0,2).toUpperCase() : ((isDuplung||isDupMas) ? "42" : (boardThickness > 20 ? "28" : sk));
+                totalEdgeLabor += (m * (laborPrices[lKey] || 0));
+                let match = edgeMaterialPrices.find(item => item.szinK === edgeColor && item.vastagsag == side.val.replace(',','.') && item.szelesseg == refWidth);
+                if (match) totalEdgeMaterial += (m * match.ar);
+            });
+            let totalEdgePrice = (totalEdgeLabor + totalEdgeMaterial) * dbVal;
+            tr.querySelector('[data-col="25"]').value = totalEdgePrice > 0 ? Math.round(totalEdgePrice) + " Ft" : "";
+
+            let egyebArSor = (parseFloat(tr.getAttribute('data-egyeb-ar')) || 0) + (parseFloat(tr.getAttribute('data-cnc-ar')) || 0);
+
+            if (isDuplung || isDupMas) {
+                let dupMunka = egyebMunkakDB.find(m => m && m.nev && m.nev.toLowerCase().includes('duplung'));
+                if (dupMunka) { egyebArSor += parseFloat(dupMunka.ar) || 0; }
+            }
+
+            let osszEgyebCnc = egyebArSor * dbVal;
+            tr.querySelector('[data-col="23"]').value = osszEgyebCnc > 0 ? Math.round(osszEgyebCnc) + " Ft" : "";
+            let total = osszEgyebCnc + totalEdgePrice + totalBoardPrice;
+            tr.querySelector('[data-col="22"]').value = total > 0 ? Math.round(total) + " Ft" : "";
+
+            autoFillMunkafolyamat(tr);
+
+            // Szinkronizáljuk a Visszavágás gyerekkel is a munkafolyamatot, ha ez a szülő
+            if (tr.classList.contains('has-visszavagas-70') || tr.classList.contains('has-visszavagas-dupla')) {
+                let next = tr.nextElementSibling;
+                if (next && next.classList.contains('visszavagas-child')) {
+                    next.querySelector('[data-col="17"]').value = tr.querySelector('[data-col="17"]').value;
+                }
+            }
+        }
+
+        // ================= ALAP TÁBLÁZAT LOGIKÁK (Duplung, Összerajz, VISSZAVÁGÁS) =================
+        function insertDuplungRow(parentTr, origId, dupType) {
+            currentTotalRows++; let newRowIdx = currentTotalRows; let tr = document.createElement('tr');
+            tr.className = 'duplung-child'; tr.setAttribute('data-parent-id', origId); tr.setAttribute('data-dup-type', dupType);
+            tr.setAttribute('data-egyeb-ar', '0'); tr.setAttribute('data-cnc-ar', '0');
+
+            let p_h = parentTr.querySelector('[data-col="2"]').value; let p_s = parentTr.querySelector('[data-col="3"]').value;
+            let prefix = dupType === 'dup_mas' ? 'DUPM' : 'DUP'; let extra4Text = `${prefix} ${p_h}*${p_s}`;
+            parentTr.querySelector('[data-col="16"]').value = extra4Text;
+
+            tr.innerHTML = `
+                <td class="col-id">${origId}b</td>
+                <td><input type="text" class="cell ${dupType === 'dup_mas' ? '' : 'readonly-auto'}" data-row="${newRowIdx}" data-col="0" list="material-list" ${dupType === 'dup_mas' ? '' : 'readonly'}></td>
+                <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="1" readonly></td>
+                <td><input type="number" class="cell readonly-auto" data-row="${newRowIdx}" data-col="2" readonly></td>
+                <td><input type="number" class="cell readonly-auto" data-row="${newRowIdx}" data-col="3" readonly></td>
+                <td><input type="number" class="cell readonly-auto" data-row="${newRowIdx}" data-col="4" readonly></td>
+                <td><input type="checkbox" class="cell-check readonly-auto" data-row="${newRowIdx}" data-col="5" disabled></td>
+                <td><input type="number" class="cell readonly-auto" data-row="${newRowIdx}" data-col="6" readonly></td>
+                <td><input type="text" class="cell edge-cell readonly-auto" data-row="${newRowIdx}" data-col="7" readonly></td>
+                <td><input type="text" class="cell edge-cell readonly-auto" data-row="${newRowIdx}" data-col="8" readonly></td>
+                <td><input type="text" class="cell edge-cell readonly-auto" data-row="${newRowIdx}" data-col="9" readonly></td>
+                <td><input type="text" class="cell edge-cell readonly-auto" data-row="${newRowIdx}" data-col="10" readonly></td>
+                <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="11" readonly></td>
+                <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="12" readonly></td>
+                <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="13" readonly></td>
+                <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="14" readonly></td>
+                <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="15" readonly></td>
+                <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="16" value="${extra4Text}" readonly></td>
+                <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="17" readonly></td>
+                <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="18" readonly></td>
+                <td><input type="checkbox" class="cell-check readonly-auto" data-row="${newRowIdx}" data-col="19" disabled></td>
+                <td><input type="checkbox" class="cell-check readonly-auto" data-row="${newRowIdx}" data-col="20" disabled></td>
+                <td><input type="checkbox" class="cell-check readonly-auto" data-row="${newRowIdx}" data-col="21" disabled></td>
+                <td><input type="text" class="cell readonly-auto price-cell price-total-cell" data-row="${newRowIdx}" data-col="22" readonly tabindex="-1"></td>
+                <td><input type="text" class="cell readonly-auto price-cell" data-row="${newRowIdx}" data-col="23" readonly tabindex="-1"></td>
+                <td><input type="text" class="cell readonly-auto price-cell" data-row="${newRowIdx}" data-col="24" readonly tabindex="-1"></td>
+                <td><input type="text" class="cell readonly-auto price-cell" data-row="${newRowIdx}" data-col="25" readonly tabindex="-1"></td>
+            `;
+            parentTr.insertAdjacentElement('afterend', tr);
+
+            if (dupType === 'dup_mas') {
+                [2, 3, 6, 12, 13, 14].forEach(c => { tr.querySelector(`[data-col="${c}"]`).value = parentTr.querySelector(`[data-col="${c}"]`).value; });
+                let matInput = tr.querySelector(`[data-col="0"]`); matInput.value = "F121FS01"; matInput.dispatchEvent(new Event('change', { bubbles: true }));
+            } else {
+                [0, 1, 2, 3, 4, 5, 6, 12, 13, 14].forEach(c => { let pI = parentTr.querySelector(`[data-col="${c}"]`); let cI = tr.querySelector(`[data-col="${c}"]`); if (pI.type === 'checkbox') cI.checked = pI.checked; else cI.value = pI.value; });
+                updateTotalAr(tr);
+            }
+        }
+
+       // A VISSZAHÍVOTT ÉS TÖKÉLETESÍTETT VISSZAVÁGÁS LOGIKA (Címkebarát szöveggel)
+        function handleVisszavagas(tr, mode, needsHosszMod, needsSzelMod) {
+            let cb21 = tr.querySelector('[data-col="21"]');
+            if (cb21 && cb21.checked) return;
+
+            const idCell = tr.querySelector('.col-id');
+            let rawId = tr.getAttribute('data-base-id') || idCell.innerText.replace(/xA|xB|A|B/g, '');
+            let hVal = parseFloat(tr.querySelector('[data-col="2"]').value) || 0;
+            let sVal = parseFloat(tr.querySelector('[data-col="3"]').value) || 0;
+            let dbVal = parseFloat(tr.querySelector('[data-col="6"]').value) || 0;
+            let elol = tr.querySelector('[data-col="7"]').value;
+            let hatul = tr.querySelector('[data-col="8"]').value;
+            let bal = tr.querySelector('[data-col="9"]').value;
+            let jobb = tr.querySelector('[data-col="10"]').value;
+
+            let isCurrent70 = tr.classList.contains('has-visszavagas-70');
+            let isCurrentDupla = tr.classList.contains('has-visszavagas-dupla');
+
+            if (!mode) {
+                if (isCurrent70 || isCurrentDupla) {
+                    tr.classList.remove('has-visszavagas-70', 'has-visszavagas-dupla');
+                    idCell.innerText = rawId;
+                    tr.removeAttribute('data-base-id');
+                    let next = tr.nextElementSibling;
+                    if (next && next.classList.contains('visszavagas-child') && next.getAttribute('data-visszavagas-parent') === rawId) {
+                        next.remove();
+                    }
+                    tr.querySelector('[data-col="16"]').value = "";
+                }
+                return;
+            }
+
+            if ((mode === "70" && isCurrentDupla) || (mode === "dupla" && isCurrent70)) {
+                tr.classList.remove('has-visszavagas-70', 'has-visszavagas-dupla');
+                let next = tr.nextElementSibling;
+                if (next && next.classList.contains('visszavagas-child') && next.getAttribute('data-visszavagas-parent') === rawId) { next.remove(); }
+                isCurrent70 = false; isCurrentDupla = false;
+            }
+
+            let suffixA = mode === "70" ? "A" : "xA";
+            let suffixB = mode === "70" ? "B" : "xB";
+            let targetClass = mode === "70" ? "has-visszavagas-70" : "has-visszavagas-dupla";
+            
+            // ÚJ: Rövidített Kész Méret (KM) beírása az Extra info 4-be az etikett miatt
+            let extraText = "KM:" + hVal + "*" + sVal;
+
+            if (!tr.classList.contains(targetClass)) {
+                tr.classList.add(targetClass);
+                tr.setAttribute('data-base-id', rawId);
+                idCell.innerText = rawId + suffixA;
+                tr.querySelector('[data-col="16"]').value = extraText; // Szülő megkapja az infót
+
+                currentTotalRows++; let newRowIdx = currentTotalRows;
+                let childTr = document.createElement('tr');
+                childTr.className = 'visszavagas-child';
+                childTr.setAttribute('data-visszavagas-parent', rawId);
+                childTr.setAttribute('data-egyeb-ar', '0'); childTr.setAttribute('data-cnc-ar', '0');
+
+                // A gyerek sorban a 13. oszlop üres, a 16. megkapja a rövidített méretet
+                childTr.innerHTML = `
+                    <td class="col-id">${rawId}${suffixB}</td>
+                    <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="0" list="material-list" readonly></td>
+                    <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="1" readonly></td>
+                    <td><input type="number" class="cell readonly-auto" data-row="${newRowIdx}" data-col="2" readonly></td>
+                    <td><input type="number" class="cell readonly-auto" data-row="${newRowIdx}" data-col="3" readonly></td>
+                    <td><input type="number" class="cell readonly-auto" data-row="${newRowIdx}" data-col="4" readonly></td>
+                    <td><input type="checkbox" class="cell-check readonly-auto" data-row="${newRowIdx}" data-col="5" disabled></td>
+                    <td><input type="number" class="cell readonly-auto" data-row="${newRowIdx}" data-col="6" readonly></td>
+                    <td><input type="text" class="cell edge-cell readonly-auto" data-row="${newRowIdx}" data-col="7" readonly></td>
+                    <td><input type="text" class="cell edge-cell readonly-auto" data-row="${newRowIdx}" data-col="8" readonly></td>
+                    <td><input type="text" class="cell edge-cell readonly-auto" data-row="${newRowIdx}" data-col="9" readonly></td>
+                    <td><input type="text" class="cell edge-cell readonly-auto" data-row="${newRowIdx}" data-col="10" readonly></td>
+                    <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="11" readonly></td>
+                    <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="12" readonly></td>
+                    <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="13" readonly></td>
+                    <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="14" readonly></td>
+                    <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="15" readonly></td>
+                    <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="16" value="${extraText}" readonly></td>
+                    <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="17" readonly></td>
+                    <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="18" readonly></td>
+                    <td><input type="checkbox" class="cell-check readonly-auto" data-row="${newRowIdx}" data-col="19" disabled></td>
+                    <td><input type="checkbox" class="cell-check readonly-auto" data-row="${newRowIdx}" data-col="20" disabled></td>
+                    <td><input type="checkbox" class="cell-check readonly-auto" data-row="${newRowIdx}" data-col="21" disabled></td>
+                    <td><input type="text" class="cell readonly-auto price-cell price-total-cell" data-row="${newRowIdx}" data-col="22" readonly tabindex="-1"></td>
+                    <td><input type="text" class="cell readonly-auto price-cell" data-row="${newRowIdx}" data-col="23" readonly tabindex="-1"></td>
+                    <td><input type="text" class="cell readonly-auto price-cell" data-row="${newRowIdx}" data-col="24" readonly tabindex="-1"></td>
+                    <td><input type="text" class="cell readonly-auto price-cell" data-row="${newRowIdx}" data-col="25" readonly tabindex="-1"></td>
+                `;
+                tr.insertAdjacentElement('afterend', childTr);
+            }
+
+            let bRow = tr.nextElementSibling;
+            if (bRow && bRow.classList.contains('visszavagas-child')) {
+                [0, 1, 4, 11, 12].forEach(c => { bRow.querySelector(`[data-col="${c}"]`).value = tr.querySelector(`[data-col="${c}"]`).value; });
+                bRow.querySelector('[data-col="5"]').checked = tr.querySelector('[data-col="5"]').checked;
+                
+                if (mode === "70") {
+                    bRow.querySelector('[data-col="2"]').value = needsHosszMod ? "70" : hVal;
+                    bRow.querySelector('[data-col="3"]').value = needsSzelMod ? "70" : sVal;
+                    bRow.querySelector('[data-col="6"]').value = dbVal;
+                } else if (mode === "dupla") {
+                    bRow.querySelector('[data-col="2"]').value = needsHosszMod ? (hVal * 2 + 20) : hVal;
+                    bRow.querySelector('[data-col="3"]').value = needsSzelMod ? (sVal * 2 + 20) : sVal;
+                    bRow.querySelector('[data-col="6"]').value = Math.ceil(dbVal / 2);
+                    if (needsHosszMod) { bRow.querySelector('[data-col="7"]').value = elol; bRow.querySelector('[data-col="8"]').value = hatul; bRow.querySelector('[data-col="9"]').value = ""; bRow.querySelector('[data-col="10"]').value = ""; } 
+                    else if (needsSzelMod) { bRow.querySelector('[data-col="7"]').value = ""; bRow.querySelector('[data-col="8"]').value = ""; bRow.querySelector('[data-col="9"]').value = bal; bRow.querySelector('[data-col="10"]').value = jobb; }
+                }
+            }
+        }
+
+        function applyOsszerajz() {
+            if (!pendingOsszerajzTr) return;
+            let n = parseInt(document.getElementById('osszerajz-db').value);
+            let fixDim = document.querySelector('input[name="osszerajz-fix"]:checked').value;
+            let tr = pendingOsszerajzTr;
+            const idCell = tr.querySelector('.col-id');
+            let currentId = tr.getAttribute('data-original-id') || idCell.innerText.trim();
+
+            tr.setAttribute('data-original-id', currentId);
+            idCell.innerText = currentId + 'a';
+            tr.querySelector('[data-col="16"]').value = "összerajz"; 
+
+            let lastInserted = tr;
+            for (let i = 1; i < n; i++) {
+                currentTotalRows++; let newRowIdx = currentTotalRows; let childTr = document.createElement('tr');
+                childTr.className = 'osszerajz-child';
+                childTr.setAttribute('data-parent-id', currentId);
+                childTr.setAttribute('data-fix-dim', fixDim);
+                childTr.setAttribute('data-egyeb-ar', '0');
+                childTr.setAttribute('data-cnc-ar', '0');
+
+                let letter = String.fromCharCode(97 + i);
+
+                childTr.innerHTML = `
+                    <td class="col-id">${currentId}${letter}</td>
+                    <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="0" list="material-list" readonly></td>
+                    <td><input type="text" class="cell readonly-auto" data-row="${newRowIdx}" data-col="1" readonly></td>
+                    <td><input type="number" class="cell ${fixDim === 'hossz' ? 'readonly-auto' : ''}" data-row="${newRowIdx}" data-col="2" ${fixDim === 'hossz' ? 'readonly' : ''}></td>
+                    <td><input type="number" class="cell ${fixDim === 'szel' ? 'readonly-auto' : ''}" data-row="${newRowIdx}" data-col="3" ${fixDim === 'szel' ? 'readonly' : ''}></td>
+                    <td><input type="number" class="cell readonly-auto" data-row="${newRowIdx}" data-col="4" readonly></td>
+                    <td><input type="checkbox" class="cell-check readonly-auto" data-row="${newRowIdx}" data-col="5" disabled checked></td>
+                    <td><input type="number" class="cell readonly-auto" data-row="${newRowIdx}" data-col="6" readonly></td>
+                    <td><input type="text" class="cell edge-cell" data-row="${newRowIdx}" data-col="7" list="edge-list"></td>
+                    <td><input type="text" class="cell edge-cell" data-row="${newRowIdx}" data-col="8" list="edge-list"></td>
+                    <td><input type="text" class="cell edge-cell" data-row="${newRowIdx}" data-col="9" list="edge-list"></td>
+                    <td><input type="text" class="cell edge-cell" data-row="${newRowIdx}" data-col="10" list="edge-list"></td>
+                    <td><input type="text" class="cell" data-row="${newRowIdx}" data-col="11" list="edge-color-list"></td>
+                    <td><input type="text" class="cell" data-row="${newRowIdx}" data-col="12"></td>
+                    <td><input type="text" class="cell" data-row="${newRowIdx}" data-col="13"></td>
+                    <td><input type="text" class="cell" data-row="${newRowIdx}" data-col="14"></td>
+                    <td><input type="text" class="cell clickable-cell" data-row="${newRowIdx}" data-col="15" readonly placeholder="Hozzáadás..."></td>
+                    <td><input type="text" class="cell" data-row="${newRowIdx}" data-col="16" value="összerajz"></td>
+                    <td><input type="text" class="cell clickable-cell" data-row="${newRowIdx}" data-col="17" readonly placeholder="Folyamat..."></td>
+                    <td><input type="text" class="cell clickable-cell" data-row="${newRowIdx}" data-col="18" readonly placeholder="Cnc..."></td>
+                    <td><input type="checkbox" class="cell-check readonly-auto" data-row="${newRowIdx}" data-col="19" disabled></td>
+                    <td><input type="checkbox" class="cell-check readonly-auto" data-row="${newRowIdx}" data-col="20" disabled></td>
+                    <td><input type="checkbox" class="cell-check readonly-auto" data-row="${newRowIdx}" data-col="21" disabled></td>
+                    <td><input type="text" class="cell readonly-auto price-cell price-total-cell" data-row="${newRowIdx}" data-col="22" readonly tabindex="-1"></td>
+                    <td><input type="text" class="cell readonly-auto price-cell" data-row="${newRowIdx}" data-col="23" readonly tabindex="-1"></td>
+                    <td><input type="text" class="cell readonly-auto price-cell" data-row="${newRowIdx}" data-col="24" readonly tabindex="-1"></td>
+                    <td><input type="text" class="cell readonly-auto price-cell" data-row="${newRowIdx}" data-col="25" readonly tabindex="-1"></td>
+                `;
+
+                let syncCols = [0, 1, 4, 6];
+                if (fixDim === 'hossz') syncCols.push(2);
+                if (fixDim === 'szel') syncCols.push(3);
+                syncCols.forEach(c => { childTr.querySelector(`[data-col="${c}"]`).value = tr.querySelector(`[data-col="${c}"]`).value; });
+
+                let editSyncCols = [7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18];
+                editSyncCols.forEach(c => { childTr.querySelector(`[data-col="${c}"]`).value = tr.querySelector(`[data-col="${c}"]`).value; });
+
+                childTr.setAttribute('data-egyeb-ar', tr.getAttribute('data-egyeb-ar') || '0');
+                childTr.setAttribute('data-cnc-ar', tr.getAttribute('data-cnc-ar') || '0');
+
+                lastInserted.insertAdjacentElement('afterend', childTr);
+                lastInserted = childTr;
+
+                updateTotalAr(childTr);
+            }
+            updateTotalAr(tr);
+            document.getElementById('osszerajzModal').style.display = 'none'; pendingOsszerajzTr = null;
+        }
+
+        function cancelOsszerajz() { if (pendingOsszerajzTr) { let cb21 = pendingOsszerajzTr.querySelector('[data-col="21"]'); cb21.checked = false; cb21.dispatchEvent(new Event('change', { bubbles: true }));
+        pendingOsszerajzTr = null; } document.getElementById('osszerajzModal').style.display = 'none'; }
+
+        // ================= KATTINTÁS ÉS VÁLTOZÁS FIGYELŐK =================
+        document.querySelector('#cuttingTable').addEventListener('click', function(e) {
+            if (e.target && e.target.classList.contains('clickable-cell')) {
+                let col = e.target.getAttribute('data-col'); let tr = e.target.closest('tr');
+                
+                if (!tr.classList.contains('duplung-child') && !tr.classList.contains('visszavagas-child')) {
+                    e.target.blur();
+                    if (col === '15') openEgyebMunkakModal(tr);
+                    else if (col === '17') openMunkafolyamatModal(tr);
+                    else if (col === '18') openCncMunkakModal(tr);
+                }
+            }
+        });
+
+        document.querySelector('#cuttingTable').addEventListener('change', function(e) {
+            if (e.target && (e.target.classList.contains('cell') || e.target.classList.contains('cell-check'))) {
+                const col = e.target.getAttribute('data-col'); let tr = e.target.closest('tr');
+
+                // --- MÉRET ELLENŐRZÉS BEÍRÁSKOR ---
+                if (col === '2' || col === '3') {
+                    let szinkod = tr.querySelector('[data-col="0"]').value.trim();
+                    let hVal = parseFloat(tr.querySelector('[data-col="2"]').value) || 0;
+                    let sVal = parseFloat(tr.querySelector('[data-col="3"]').value) || 0;
+                                
+                    if (szinkod !== "" && hVal > 0 && sVal > 0 && materialDB[szinkod]) {             
+                        // 1. Alapméretek lekérése az adatbázisból
+                        let alapHossz = parseFloat(materialDB[szinkod].tablaHossz) || 0;
+                        let alapSzel = parseFloat(materialDB[szinkod].tablaSzel) || 0;
+                                        
+                        if (alapHossz > 0 && alapSzel > 0) {          
+                            // 2. Levonunk 20 mm-t a hasznos mérethez
+                            let maxHossz = alapHossz - 20;
+                            let maxSzel = alapSzel - 20;
+                                                
+                            // 3. Szálirány ellenőrzése
+                            let erezettErtek = String(materialDB[szinkod].erezett).toLowerCase().trim();
+                            let isSzaliranyos = (erezettErtek === "igen" || erezettErtek === "true" || erezettErtek === "1");
+                                                
+                            let hibaVan = false;
+                            
+                            if (isSzaliranyos) {
+                                // SZÁLIRÁNYOS ANYAG: Szigorú ellenőrzés, NINCS forgatás!
+                                if (hVal > maxHossz || sVal > maxSzel) {
+                                    hibaVan = true;
+                                }
+                            } else {
+                                // NEM SZÁLIRÁNYOS: Forgatható, a legnagyobbat a legnagyobbal nézzük
+                                let maxBeirt = Math.max(hVal, sVal);
+                                let minBeirt = Math.min(hVal, sVal);
+                                let maxTabla = Math.max(maxHossz, maxSzel);
+                                let minTabla = Math.min(maxHossz, maxSzel);
+                                
+                                if (maxBeirt > maxTabla || minBeirt > minTabla) {
+                                    hibaVan = true;
+                                }
+                            }
+                                                
+                            if (hibaVan) {
+                                let msg = "A megadott méret (" + hVal + "x" + sVal + ") túllépi a lapanyag hasznos méretét (" + maxHossz + "x" + maxSzel + ")!";
+                                if (isSzaliranyos) msg += "\nSzálirányos anyag, nem forgatható!";
+                                
+                                showAlert("MÉRETHIBA!", msg);
+                                
+                                // Hibás érték azonnali törlése a beviteli mezőből
+                                e.target.value = "";
+                                
+                                // Árak újraszámolása a törölt (0-ás) értékkel
+                                hVal = parseFloat(tr.querySelector('[data-col="2"]').value) || 0;
+                                sVal = parseFloat(tr.querySelector('[data-col="3"]').value) || 0;
+                                updateTotalAr(tr);
+                            }
+                        }
+                    }
+                }
+                // --- MÉRET ELLENŐRZÉS VÉGE ---
+
+                let isParentOfDuplung = tr.querySelector('[data-col="19"]') && (tr.querySelector('[data-col="19"]').checked || tr.querySelector('[data-col="20"]').checked);
+                let nextRow = tr.nextElementSibling;
+                if (isParentOfDuplung && nextRow && nextRow.classList.contains('duplung-child') && nextRow.getAttribute('data-parent-id') === tr.getAttribute('data-original-id')) {
+                    if (['2', '3'].includes(col)) {
+                        let p_h = tr.querySelector('[data-col="2"]').value; let p_s = tr.querySelector('[data-col="3"]').value;
+                        let pfix = tr.querySelector('[data-col="20"]').checked ? 'DUPM' : 'DUP'; let e4 = `${pfix} ${p_h}*${p_s}`;
+                        tr.querySelector('[data-col="16"]').value = e4; nextRow.querySelector('[data-col="16"]').value = e4;
+                        nextRow.querySelector(`[data-col="${col}"]`).value = tr.querySelector(`[data-col="${col}"]`).value;
+                    }
+                    if (['6', '12', '13', '14'].includes(col)) { nextRow.querySelector(`[data-col="${col}"]`).value = tr.querySelector(`[data-col="${col}"]`).value; }
+                    updateTotalAr(nextRow);
+                }
+
+                if (col === '0') {
+                    let szinkod = e.target.value.trim();
+                    let nI = tr.querySelector(`[data-col="1"]`); let vI = tr.querySelector(`[data-col="4"]`); let eI = tr.querySelector(`[data-col="5"]`); let lI = tr.querySelector(`[data-col="11"]`);
+                    if (szinkod !== "" && materialDB[szinkod]) {
+                        let d = materialDB[szinkod];
+                        nI.value = d.nev; nI.readOnly = d.nev !== ""; if(d.nev !== "") nI.classList.add('readonly-auto'); else nI.classList.add('error-bg');
+                        vI.value = d.vastagsag; vI.readOnly = d.vastagsag !== ""; if(d.vastagsag !== "") vI.classList.add('readonly-auto'); else vI.classList.add('error-bg');
+                        eI.checked = (['igen', '1', 'true', 'x', 'y'].includes(d.erezett.toString().toLowerCase().trim())); eI.disabled = d.erezett !== ""; if(d.erezett === "") eI.parentElement.classList.add('error-bg');
+                        if (!tr.classList.contains('duplung-child') && !tr.classList.contains('visszavagas-child')) lI.value = d.alapElzaro || "";
+                    } else {
+                        nI.readOnly = false; vI.readOnly = false; eI.disabled = false;
+                        nI.classList.remove('readonly-auto', 'error-bg'); vI.classList.remove('readonly-auto', 'error-bg'); eI.parentElement.classList.remove('error-bg');
+                        if (!tr.classList.contains('duplung-child') && !tr.classList.contains('visszavagas-child')) lI.value = "";
+                    }
+                }
+
+                if (["7", "8", "9", "10"].includes(col)) { if (!allowedEdges.includes(e.target.value.replace('.',','))) e.target.value = ""; else e.target.value = e.target.value.replace('.',','); }
+                
+                // AZ OKOS VISSZAVÁGÁS (KICSI MÉRET) FIGYELŐ
+                if (["2", "3", "6", "7", "8", "9", "10"].includes(col)) {
+                    let hVal = parseFloat(tr.querySelector('[data-col="2"]').value) || 0;
+                    let sVal = parseFloat(tr.querySelector('[data-col="3"]').value) || 0;
+                    let dbVal = parseFloat(tr.querySelector('[data-col="6"]').value) || 0;
+                    let elol = tr.querySelector('[data-col="7"]').value;
+                    let hatul = tr.querySelector('[data-col="8"]').value;
+                    let bal = tr.querySelector('[data-col="9"]').value;
+                    let jobb = tr.querySelector('[data-col="10"]').value;
+                    let cb21 = tr.querySelector('[data-col="21"]');
+                    let isOsszerajz = cb21 && cb21.checked;
+
+                    let isHosszKicsi60 = (hVal > 0 && hVal < 60);
+                    let isSzelKicsi60 = (sVal > 0 && sVal < 60);
+                    let needsHossz70 = isHosszKicsi60 && (bal !== "" || jobb !== "");
+                    let needsSzel70 = isSzelKicsi60 && (elol !== "" || hatul !== "");
+                    let needsVisszavagas70 = needsHossz70 || needsSzel70;
+                    if (needsVisszavagas70 && isHosszKicsi60 && isSzelKicsi60) { needsHossz70 = true; needsSzel70 = false; }
+
+                    let isHosszKicsi59 = (hVal > 0 && hVal < 59);
+                    let isSzelKicsi59 = (sVal > 0 && sVal < 59);
+                    let needsHosszDupla = isHosszKicsi59 && (elol !== "" || hatul !== "");
+                    let needsSzelDupla = isSzelKicsi59 && (bal !== "" || jobb !== "");
+                    let needsVisszavagasDupla = false;
+
+                    if (!needsVisszavagas70 && !isOsszerajz && dbVal > 1 && (needsHosszDupla || needsSzelDupla)) {
+                        needsVisszavagasDupla = true;
+                        if (needsHosszDupla && needsSzelDupla) { needsHosszDupla = true; needsSzelDupla = false; }
+                    }
+
+                    let isAnyKicsi = isHosszKicsi60 || isSzelKicsi60;
+                    let cb19 = tr.querySelector('[data-col="19"]');
+                    let cb20 = tr.querySelector('[data-col="20"]');
+
+                    let isOsszerajzChild = tr.classList.contains('osszerajz-child');
+                    let isVisszavagasChild = tr.classList.contains('visszavagas-child');
+
+                    if (!isOsszerajzChild && !isVisszavagasChild) {
+                        if (isAnyKicsi) {
+                            if (cb19.checked) { cb19.checked = false; cb19.dispatchEvent(new Event('change', { bubbles: true })); }
+                            if (cb20.checked) { cb20.checked = false; cb20.dispatchEvent(new Event('change', { bubbles: true })); }
+                            if (cb21 && cb21.checked) { cb21.checked = false; cb21.dispatchEvent(new Event('change', { bubbles: true })); }
+                            cb19.disabled = true; cb20.disabled = true; if(cb21) cb21.disabled = true;
+                        } else {
+                            if (!cb19.checked && !cb20.checked && (!cb21 || !cb21.checked)) {
+                                cb19.disabled = false; cb20.disabled = false; if(cb21) cb21.disabled = false;
+                            }
+                        }
+
+                        if (needsVisszavagas70) { handleVisszavagas(tr, "70", needsHossz70, needsSzel70); } 
+                        else if (needsVisszavagasDupla) { handleVisszavagas(tr, "dupla", needsHosszDupla, needsSzelDupla); } 
+                        else { handleVisszavagas(tr, null, false, false); }
+                    }
+                }
+
+                if (['0','2','3','4','6','7','8','9','10','11','19'].includes(col)) { updateTotalAr(tr); }
+
+                if (col === '19' || col === '20' || col === '21') {
+                    if (tr.classList.contains('duplung-child') || tr.classList.contains('osszerajz-child') || tr.classList.contains('visszavagas-child')) { e.target.checked = false; return; }
+                    let cb19 = tr.querySelector('[data-col="19"]'); let cb20 = tr.querySelector('[data-col="20"]'); let cb21 = tr.querySelector('[data-col="21"]');
+                    const idCell = tr.querySelector('.col-id'); let currentId = tr.getAttribute('data-original-id') || idCell.innerText.trim();
+
+                    if (e.target.checked) {
+                        if (col !== '19') cb19.disabled = true; if (col !== '20') cb20.disabled = true;
+                        if (col !== '21') cb21.disabled = true;
+                        tr.setAttribute('data-original-id', currentId);
+                        if (col === '19' || col === '20') { insertDuplungRow(tr, currentId, col === '19' ? 'duplung' : 'dup_mas'); updateTotalAr(tr); }
+                        else if (col === '21') { pendingOsszerajzTr = tr; document.getElementById('osszerajz-db').value = "2"; document.querySelector('input[name="osszerajz-fix"][value="hossz"]').checked = true; document.getElementById('osszerajzModal').style.display = 'flex'; }
+                    } else {
+                        cb19.disabled = false; cb20.disabled = false; cb21.disabled = false;
+                        idCell.innerText = currentId; tr.removeAttribute('data-original-id');
+                        if (col === '19' || col === '20') { tr.querySelector('[data-col="16"]').value = ""; updateTotalAr(tr); }
+                        else if (col === '21') { tr.querySelector('[data-col="16"]').value = ""; }
+
+                        let next = tr.nextElementSibling; while (next && (next.classList.contains('duplung-child') || next.classList.contains('osszerajz-child')) && next.getAttribute('data-parent-id') === currentId) { let toRemove = next;
+                        next = next.nextElementSibling; toRemove.remove(); }
+                    }
+                }
+            }
+        });
+
+        document.addEventListener('paste', function(e) {
+            const active = document.activeElement; if (!active || !active.classList.contains('cell')) return; e.preventDefault();
+            const text = (e.clipboardData || window.clipboardData).getData('text'); const rows = text.split(/\r?\n/);
+            const startRow = parseInt(active.getAttribute('data-row')); const startCol = parseInt(active.getAttribute('data-col'));
+            rows.forEach((rowText, rowIndex) => {
+                if (!rowText) return; const cols = rowText.split('\t');
+                cols.forEach((colText, colIndex) => {
+                    const targetRow = startRow + rowIndex; const targetCol = startCol + colIndex; const input = document.querySelector(`input[data-row="${targetRow}"][data-col="${targetCol}"]`);
+                    if (input && !input.readOnly && !input.disabled && !input.classList.contains('clickable-cell')) {
+                        let val = colText.trim().replace('.', ',');
+                        if (input.type === 'checkbox') { input.checked = (['igen', '1', 'true', 'x'].includes(val.toLowerCase()));
+                        if (targetCol >= 19 && targetCol <= 21) input.dispatchEvent(new Event('change', { bubbles: true })); }
+                        else {
+                            if ([7, 8, 9, 10].includes(targetCol)) { input.value = allowedEdges.includes(val) ? val : ""; }
+                            else if (targetCol === 11) { let match = edgeColorDB.find(c => c.toLowerCase() === val.toLowerCase()); input.value = match ?
+                            match : ""; }
+                            else { input.value = val; }
+                            if ([0, 2, 3, 6, 7, 8, 9, 10, 11, 12].includes(targetCol)) { input.dispatchEvent(new Event('change', { bubbles: true })); }
+                        }
+                    }
+                });
+            });
+        });
+
+        function closeEdgePrompt() { document.getElementById('edgePromptModal').style.display = 'none'; pendingEdgeCell = null; }
+        function openNewEdgeForm() { document.getElementById('edgePromptModal').style.display = 'none'; document.getElementById('ne-szinkod').value = ""; document.getElementById('ne-felulet').value = ""; document.getElementById('ne-szelesseg').value = ""; document.getElementById('ne-vastagsag').value = "";
+        document.getElementById('ne-beszallito').value = ""; document.getElementById('ne-beszkodo').value = ""; document.getElementById('ne-ar').value = ""; document.getElementById('ne-odaadjuk').checked = true; document.getElementById('newEdgeModal').style.display = 'flex'; }
+        function closeNewEdgeModal() { document.getElementById('newEdgeModal').style.display = 'none'; pendingEdgeCell = null; }
+        function submitNewEdge() {
+            let data = { szinkod: document.getElementById('ne-szinkod').value.trim(), felulet: document.getElementById('ne-felulet').value.trim(), szelesseg: document.getElementById('ne-szelesseg').value.trim(), vastagsag: document.getElementById('ne-vastagsag').value.trim(), beszallito: document.getElementById('ne-beszallito').value.trim(), beszkodo: document.getElementById('ne-beszkodo').value.trim(), ar: document.getElementById('ne-ar').value, odaadjuk: document.getElementById('ne-odaadjuk').checked };
+            if (!data.szinkod || !data.felulet || !data.szelesseg || !data.vastagsag) { showAlert("Hiba", "A Színkód, Felület, Szélesség és Vastagság mezők kitöltése kötelező!"); return;
+            }
+            document.getElementById('btn-save-edge').innerText = "⏳ Mentés..."; document.getElementById('btn-save-edge').disabled = true;
+            google.script.run.withSuccessHandler(function(res) {
+                document.getElementById('btn-save-edge').innerText = "✅ Mentés az adatbázisba"; document.getElementById('btn-save-edge').disabled = false;
+                if (res.success) { closeNewEdgeModal(); edgeColorDB.push(res.newEdgeColor); let option = document.createElement('option'); option.value = res.newEdgeColor; document.getElementById('edge-color-list').appendChild(option); if (pendingEdgeCell) { pendingEdgeCell.value = res.newEdgeColor;
+                pendingEdgeCell = null; } showAlert("Siker", res.msg); } else { showAlert("Hiba", res.msg); }
+            }).saveNewEdge(data);
+        }
+
+       // ================= KETTŐS EXPORTÁLÁS (ÖSSZESÍTETT + MASTER + FEDLAPOK) =================
+        function handleFinalize() {
+            let rows = Array.from(document.querySelectorAll('#cuttingTable tbody tr'));
+            let exportData = []; 
+            let masterGroups = {}; 
+            
+            let safeOrderId = metaOrderId ? metaOrderId : "PROJ";
+            let formattedOrderId = "Psz_" + safeOrderId;
+            let currentDateTime = new Date().toLocaleString('hu-HU');
+
+            for (let r = 0; r < rows.length; r++) {
+                let tr = rows[r];
+                let szinkod = tr.querySelector('[data-col="0"]').value.trim();
+                let h_orig = parseFloat(tr.querySelector('[data-col="2"]').value) || 0;
+                let s_orig = parseFloat(tr.querySelector('[data-col="3"]').value) || 0;
+                if (szinkod === "" && h_orig === 0) continue;
+
+                let originalDb = parseInt(tr.querySelector('[data-col="6"]').value) || 1;
+                let boardThickness = parseFloat(tr.querySelector('[data-col="4"]').value) || 0;
+                let isOsszerajzParent = tr.querySelector('[data-col="21"]') && tr.querySelector('[data-col="21"]').checked;
+                let isDuplungParent = tr.querySelector('[data-col="19"]') && tr.querySelector('[data-col="19"]').checked;
+                let isDupMasParent = tr.querySelector('[data-col="20"]') && tr.querySelector('[data-col="20"]').checked;
+                
+                let isDuplungChild = tr.classList.contains('duplung-child');
+                let isVisszavagasChild = tr.classList.contains('visszavagas-child');
+                let isVisszavagasParent = tr.classList.contains('has-visszavagas-70') || tr.classList.contains('has-visszavagas-dupla');
+                let isChild = isDuplungChild || isVisszavagasChild;
+
+                let edgeColor = tr.querySelector('[data-col="11"]').value.trim();
+                let munkafolyamat = tr.querySelector('[data-col="17"]').value.trim();
+                let cncText = tr.querySelector('[data-col="18"]').value.trim();
+
+                // ÚJ VÉDELEM: Dátum konverzió ellen egy rejtett aposztróf (') hozzáadása az exportáláshoz!
+                let safeMunkafolyamat = munkafolyamat ? "'" + munkafolyamat : "";
+
+                // === 1. MASTER CSOPORTOSÍTÁS LOGIKÁJA ===
+                let groupKey = szinkod + "|" + munkafolyamat;
+                
+                if (!masterGroups[groupKey]) {
+                    masterGroups[groupKey] = { szinkod: szinkod, munkafolyamat: safeMunkafolyamat, m2: 0, cncSet: new Set(), elzarok: {} };
+                }
+
+                // =======================================================
+                // ÖSSZERAJZ LOGIKA 
+                // =======================================================
+                if (isOsszerajzParent) {
+                    let group = [tr];
+                    while (r + 1 < rows.length && rows[r+1].classList.contains('osszerajz-child') && rows[r+1].getAttribute('data-parent-id') === tr.getAttribute('data-original-id')) {
+                        group.push(rows[r+1]); r++;
+                    }
+
+                    let p_h = parseFloat(tr.querySelector('[data-col="2"]').value) || 0; let p_s = parseFloat(tr.querySelector('[data-col="3"]').value) || 0;
+                    let fixDim = group[1] ? group[1].getAttribute('data-fix-dim') : 'hossz';
+                    let h_merged = 0, s_merged = 0;
+
+                    if (fixDim === 'hossz') { h_merged = p_h; s_merged = group.reduce((sum, row) => sum + (parseFloat(row.querySelector('[data-col="3"]').value) || 0), 0) + (group.length * 7); } 
+                    else { h_merged = group.reduce((sum, row) => sum + (parseFloat(row.querySelector('[data-col="2"]').value) || 0), 0) + (group.length * 7); s_merged = p_s; }
+
+                    let baseLineId = tr.getAttribute('data-original-id') || tr.querySelector('.col-id').innerText.trim().replace('a','');
+
+                    for (let i = 1; i <= originalDb; i++) {
+                        let macroRow = new Array(46).fill(""); 
+                        macroRow[1] = szinkod; macroRow[2] = h_merged; macroRow[3] = s_merged; macroRow[4] = boardThickness;
+                        macroRow[5] = "1"; macroRow[6] = 1; 
+                        macroRow[12] = "Összerajz - Egyesített tábla"; macroRow[13] = metaCustomerName;
+                        macroRow[17] = "összerajz"; macroRow[18] = formattedOrderId; 
+                        macroRow[19] = formattedOrderId + "_" + baseLineId + "_" + i; 
+                        macroRow[22] = tr.querySelector('[data-col="1"]').value;
+                        let makro_m2 = (h_merged * s_merged) / 1000000; macroRow[23] = makro_m2;
+                        
+                        masterGroups[groupKey].m2 += makro_m2;
+                        for(let c=24; c<=45; c++) macroRow[c] = 0; 
+                        exportData.push(macroRow);
+
+                        group.forEach(childTr => {
+                            let childRow = new Array(46).fill(""); 
+                            let c_h = parseFloat(childTr.querySelector('[data-col="2"]').value) || 0; let c_s = parseFloat(childTr.querySelector('[data-col="3"]').value) || 0;
+                            let c_id = childTr.querySelector('.col-id').innerText.trim(); let c_ec = childTr.querySelector('[data-col="11"]').value.trim();
+                            let c_cnc = childTr.querySelector('[data-col="18"]').value.trim();
+                            let c_mf = childTr.querySelector('[data-col="17"]').value.trim();
+
+                            childRow[1] = szinkod; childRow[2] = c_h; childRow[3] = c_s; childRow[4] = boardThickness;
+                            childRow[5] = "1"; childRow[6] = 0; 
+                            childRow[7] = childTr.querySelector('[data-col="7"]').value; childRow[8] = childTr.querySelector('[data-col="8"]').value;
+                            childRow[9] = childTr.querySelector('[data-col="9"]').value; childRow[10] = childTr.querySelector('[data-col="10"]').value;
+                            childRow[11] = c_ec; childRow[12] = childTr.querySelector('[data-col="12"]').value;
+                            childRow[13] = metaCustomerName; childRow[14] = childTr.querySelector('[data-col="13"]').value;
+                            childRow[15] = childTr.querySelector('[data-col="14"]').value; childRow[16] = childTr.querySelector('[data-col="15"]').value;
+                            childRow[17] = childTr.querySelector('[data-col="16"]').value; childRow[18] = formattedOrderId; childRow[19] = formattedOrderId + "_" + c_id + "_" + i; 
+                            
+                            // ÚJ VÉDELEM a mikró gyerekek munkafolyamatára is!
+                            childRow[20] = c_mf ? "'" + c_mf : ""; 
+                            childRow[21] = c_cnc; childRow[22] = tr.querySelector('[data-col="1"]').value;
+
+                            let c_m2 = (c_h * c_s) / 1000000; let c_up = (materialDB[szinkod] && materialDB[szinkod].ar) ? materialDB[szinkod].ar : 0;
+                            childRow[23] = c_m2; childRow[24] = c_up; childRow[25] = c_m2 * c_up;
+                            childRow[45] = (parseFloat(childTr.getAttribute('data-egyeb-ar')) || 0) + (parseFloat(childTr.getAttribute('data-cnc-ar')) || 0);
+
+                            if (c_cnc !== "") { c_cnc.split(',').forEach(c => masterGroups[groupKey].cncSet.add(c.trim())); }
+
+                            let refW = boardThickness > 20 ? "28" : "22";
+                            let stats = { "0,4": { qty: 0, lUP: 0, mUP: 0 }, "1": { qty: 0, lUP: 0, mUP: 0 }, "2": { qty: 0, lUP: 0, mUP: 0 } };
+                            
+                            [{v:childRow[7], d:c_h}, {v:childRow[8], d:c_h}, {v:childRow[9], d:c_s}, {v:childRow[10], d:c_s}].forEach(side => {
+                                if (side.v === "") return;
+                                let sk = side.v.replace('.',','); let fm = side.d / 1000;
+                                let match = edgeMaterialPrices.find(item => item.szinK === c_ec && item.vastagsag === side.v.replace(',', '.') && item.szelesseg == refW);
+                                let cikkszam = match ? match.cikkszam : ("Nincs adat (" + c_ec + " " + side.v + "mm)");
+                                masterGroups[groupKey].elzarok[cikkszam] = (masterGroups[groupKey].elzarok[cikkszam] || 0) + fm;
+
+                                if (stats[sk]) {
+                                    stats[sk].qty += fm;
+                                    let lk = c_ec.substring(0,2).toUpperCase() === "FP" || c_ec.substring(0,2).toUpperCase() === "SN" ? c_ec.substring(0,2).toUpperCase() : (boardThickness > 20 ? "28" : sk);
+                                    stats[sk].lUP = laborPrices[lk] || 0; if (match) stats[sk].mUP = match.ar;
+                                }
+                            });
+
+                            childRow[26]=stats["0,4"].qty; childRow[27]=stats["0,4"].lUP; childRow[28]=stats["0,4"].mUP; childRow[29]=stats["0,4"].qty*stats["0,4"].mUP; childRow[30]=stats["0,4"].qty*stats["0,4"].lUP; childRow[31]=childRow[29]+childRow[30];
+                            childRow[32]=stats["1"].qty; childRow[33]=stats["1"].lUP; childRow[34]=stats["1"].mUP; childRow[35]=stats["1"].qty*stats["1"].mUP; childRow[36]=stats["1"].qty*stats["1"].lUP; childRow[37]=childRow[35]+childRow[36];
+                            childRow[38]=stats["2"].qty; childRow[39]=stats["2"].lUP; childRow[40]=stats["2"].mUP; childRow[41]=stats["2"].qty*stats["2"].mUP; childRow[42]=stats["2"].qty*stats["2"].lUP; childRow[43]=childRow[41]+childRow[42];
+                            childRow[44]=childRow[31]+childRow[37]+childRow[43];
+
+                            exportData.push(childRow);
+                        });
+                    }
+                    continue; 
+                }
+
+                // =======================================================
+                // NORMÁL, DUPLUNG ÉS VISSZAVÁGÁS SOROK EXPORTÁLÁSA 
+                // =======================================================
+                let lineId = tr.querySelector('.col-id').innerText.trim();
+                let h = (isDuplungParent || isDupMasParent || isDuplungChild) ? h_orig + 30 : h_orig;
+                let s = (isDuplungParent || isDupMasParent || isDuplungChild) ? s_orig + 30 : s_orig;
+                let m2_1db = (h * s) / 1000000;
+
+                if (!isVisszavagasChild) {
+                    masterGroups[groupKey].m2 += (m2_1db * originalDb);
+                    if (cncText !== "" && !isChild) { 
+                        cncText.split(',').forEach(c => masterGroups[groupKey].cncSet.add(c.trim())); 
+                    }
+                }
+
+                let refW = (isDuplungParent || isDupMasParent) ? "42" : (boardThickness > 20 ? "28" : "22");
+
+                for (let i = 1; i <= originalDb; i++) {
+                    let rowData = new Array(46).fill(""); 
+
+                    rowData[1] = szinkod; rowData[2] = h; rowData[3] = s; rowData[4] = boardThickness;
+                    rowData[5] = tr.querySelector('[data-col="5"]').checked ? "1" : "";
+                    rowData[6] = isVisszavagasParent ? 0 : 1; 
+                    
+                    rowData[7] = tr.querySelector('[data-col="7"]').value; rowData[8] = tr.querySelector('[data-col="8"]').value;
+                    rowData[9] = tr.querySelector('[data-col="9"]').value; rowData[10] = tr.querySelector('[data-col="10"]').value;
+                    rowData[11] = edgeColor; rowData[12] = tr.querySelector('[data-col="12"]').value;
+                    rowData[13] = metaCustomerName; rowData[14] = tr.querySelector('[data-col="13"]').value;
+                    rowData[15] = tr.querySelector('[data-col="14"]').value; rowData[16] = tr.querySelector('[data-col="15"]').value;
+                    rowData[17] = tr.querySelector('[data-col="16"]').value; rowData[18] = formattedOrderId;
+                    rowData[19] = formattedOrderId + "_" + lineId + "_" + i; 
+                    
+                    // ÚJ VÉDELEM a normál sorok munkafolyamatára is!
+                    let n_mf = tr.querySelector('[data-col="17"]').value.trim();
+                    rowData[20] = n_mf ? "'" + n_mf : "";
+                    
+                    rowData[21] = tr.querySelector('[data-col="18"]').value; rowData[22] = tr.querySelector('[data-col="1"]').value;
+                    
+                    let unitPrice = (materialDB[szinkod] && materialDB[szinkod].ar) ? materialDB[szinkod].ar : 0;
+                    rowData[23] = m2_1db; 
+                    rowData[24] = unitPrice; 
+                    rowData[25] = isVisszavagasChild ? 0 : (m2_1db * unitPrice);
+
+                    let egyebArSor = (parseFloat(tr.getAttribute('data-egyeb-ar')) || 0) + (parseFloat(tr.getAttribute('data-cnc-ar')) || 0);
+                    if (isDuplungParent || isDupMasParent) {
+                        let dupMunka = egyebMunkakDB.find(m => m && m.nev && m.nev.toLowerCase().includes('duplung'));
+                        if (dupMunka) egyebArSor += parseFloat(dupMunka.ar) || 0;
+                    }
+                    if (isChild) egyebArSor = 0; 
+                    rowData[45] = egyebArSor;
+
+                    let stats = { "0,4": { qty: 0, lUP: 0, mUP: 0 }, "1": { qty: 0, lUP: 0, mUP: 0 }, "2": { qty: 0, lUP: 0, mUP: 0 } };
+                    
+                    if (!isChild) { 
+                        [{v:rowData[7], d:h_orig}, {v:rowData[8], d:h_orig}, {v:rowData[9], d:s_orig}, {v:rowData[10], d:s_orig}].forEach(side => {
+                            if (side.v === "") return;
+                            let sk = side.v.replace('.',','); let fm = side.d / 1000;
+
+                            let match = edgeMaterialPrices.find(item => item.szinK === edgeColor && item.vastagsag === side.v.replace(',', '.') && item.szelesseg == refW);
+                            let cikkszam = match ? match.cikkszam : ("Nincs adat (" + edgeColor + " " + side.v + "mm)");
+                            
+                            if (i === 1) { masterGroups[groupKey].elzarok[cikkszam] = (masterGroups[groupKey].elzarok[cikkszam] || 0) + (fm * originalDb); }
+
+                            if (stats[sk]) {
+                                stats[sk].qty += fm;
+                                let lk = edgeColor.substring(0,2).toUpperCase() === "FP" || edgeColor.substring(0,2).toUpperCase() === "SN" ? edgeColor.substring(0,2).toUpperCase() : ((isDuplungParent||isDupMasParent) ? "42" : (boardThickness > 20 ? "28" : sk));
+                                stats[sk].lUP = laborPrices[lk] || 0; if (match) stats[sk].mUP = match.ar;
+                            }
+                        });
+                    }
+
+                    rowData[26]=stats["0,4"].qty; rowData[27]=stats["0,4"].lUP; rowData[28]=stats["0,4"].mUP; rowData[29]=stats["0,4"].qty*stats["0,4"].mUP; rowData[30]=stats["0,4"].qty*stats["0,4"].lUP; rowData[31]=rowData[29]+rowData[30];
+                    rowData[32]=stats["1"].qty; rowData[33]=stats["1"].lUP; rowData[34]=stats["1"].mUP; rowData[35]=stats["1"].qty*stats["1"].mUP; rowData[36]=stats["1"].qty*stats["1"].lUP; rowData[37]=rowData[35]+rowData[36];
+                    rowData[38]=stats["2"].qty; rowData[39]=stats["2"].lUP; rowData[40]=stats["2"].mUP; rowData[41]=stats["2"].qty*stats["2"].mUP; rowData[42]=stats["2"].qty*stats["2"].lUP; rowData[43]=rowData[41]+rowData[42];
+                    rowData[44]=rowData[31]+rowData[37]+rowData[43];
+
+                    exportData.push(rowData);
+                }
+            }
+
+            if (exportData.length === 0) { closeModal(); showAlert("Értesítés", "Nincs mit menteni, a táblázat üres!"); return; }
+            document.getElementById('btn-finalize').innerText = "⏳ Mentés..."; document.getElementById('btn-finalize').disabled = true; closeModal();
+
+            // === 3. ÚJ EXPORT: MASTER RENDELÉS NYILVÁNTARTÁS ===
+        let masterExportArray = [];
+        for (let key in masterGroups) {
+            let g = masterGroups[key];
+            let elzaroKeys = Object.keys(g.elzarok);
+            let cncStr = Array.from(g.cncSet).join(', ');
+
+            if (elzaroKeys.length === 0) {
+                let row = new Array(24).fill("");
+                row[0] = safeOrderId; 
+                row[1] = "Folyamatban";
+                row[2] = "Szabászat";
+                row[4] = currentDateTime;
+                row[6] = safeOrderId; 
+                row[7] = metaCustomerName;
+                row[8] = currentDateTime;
+                row[10] = g.munkafolyamat;
+                row[13] = g.szinkod;
+                row[14] = g.m2;
+                row[21] = cncStr;
+                masterExportArray.push(row);
+            } else {
+                elzaroKeys.forEach((cikkszam, idx) => {
+                    let row = new Array(24).fill("");
+                    row[0] = safeOrderId; 
+                    row[1] = "Folyamatban";
+                    row[2] = "Szabászat";
+                    row[4] = currentDateTime;
+                    row[6] = safeOrderId; 
+                    row[7] = metaCustomerName;
+                    row[8] = currentDateTime;
+                    row[10] = g.munkafolyamat;
+                    row[13] = g.szinkod;
+                    if (idx === 0) {
+                        row[14] = g.m2;
+                        row[21] = cncStr;
+                    }
+                    row[17] = cikkszam;
+                    row[18] = g.elzarok[cikkszam];
+                    masterExportArray.push(row);
+                });
+            }
+        }
+        // === 4. ELKÜLDÉS A HÁTTÉRBE ===
+
+            // === 4. ELKÜLDÉS A HÁTTÉRBE ===
+            let stats = { totalDb: 0, totalM2: 0, totalFm: 0, hasDuplung: false, hasCnc: false };
+            let costs = { anyag: 0, elzaroAnyag: 0, munkadijak: 0 };
+            
+            exportData.forEach(row => {
+                if(parseFloat(row[6]) > 0) { stats.totalDb += 1; }
+                stats.totalM2 += parseFloat(row[23]) || 0;
+                stats.totalFm += (parseFloat(row[26])||0) + (parseFloat(row[32])||0) + (parseFloat(row[38])||0);
+                if (row[17] && row[17].toString().toLowerCase().includes('duplung')) stats.hasDuplung = true;
+                if (row[21] && row[21].toString().trim() !== "") stats.hasCnc = true;
+                costs.anyag += parseFloat(row[25]) || 0; 
+                costs.elzaroAnyag += (parseFloat(row[29])||0) + (parseFloat(row[35])||0) + (parseFloat(row[41])||0);
+                costs.munkadijak += (parseFloat(row[30])||0) + (parseFloat(row[36])||0) + (parseFloat(row[42])||0) + (parseFloat(row[45])||0);
+            });
+
+            let erpGroupsForPdf = [];
+            for (let key in masterGroups) {
+                let g = masterGroups[key];
+                // PDF-ben ne mutassuk a ronda aposztrófot, csak az Excelnek kell!
+                let pdfMunkafolyamat = g.munkafolyamat.replace("'", "");
+                erpGroupsForPdf.push({
+                    szinkod: g.szinkod,
+                    munkafolyamat: pdfMunkafolyamat,
+                    m2: g.m2,
+                    cncStr: Array.from(g.cncSet).join(', '),
+                    elzarok: g.elzarok
+                });
+            }
+
+            // ÚJ SOR: Ábécésorrendbe rendezés az Anyag/Színkód alapján
+            erpGroupsForPdf.sort((a, b) => a.szinkod.localeCompare(b.szinkod, 'hu'));
+
+            let docData = { 
+                orderId: safeOrderId, 
+                formattedOrderId: formattedOrderId, 
+                customerName: metaCustomerName, 
+                stats: stats, 
+                costs: costs, 
+                rawItems: exportData,
+                erpGroups: erpGroupsForPdf
+            };
+
+            google.script.run.withSuccessHandler(res => {
+                if (res.success) {
+                    google.script.run.withSuccessHandler(masterRes => {
+                        if(masterRes.success) {
+                            document.getElementById('btn-finalize').innerText = "⏳ Dokumentumok generálása...";
+                            google.script.run.withSuccessHandler(docRes => {
+                                document.getElementById('btn-finalize').innerText = "✅ ADATOK VÉGLEGESÍTÉSE"; 
+                                document.getElementById('btn-finalize').disabled = false;
+                                isSaved = true; 
+                                showAlert("Siker", "Sikeres exportálás!\nA Műhelyi Fedlap (PDF) és az Irodai Összesítő (Excel) is elkészült a projekt mappájában.");
+                            }).generateProjectDocuments(docData);
+                        } else {
+                            document.getElementById('btn-finalize').innerText = "✅ ADATOK VÉGLEGESÍTÉSE"; document.getElementById('btn-finalize').disabled = false;
+                            showAlert("Hiba", "Az Összesített tábla mentve, de a MASTER hibára futott: " + masterRes.msg);
+                        }
+                    }).saveToMaster(masterExportArray);
+                } else {
+                    document.getElementById('btn-finalize').innerText = "✅ ADATOK VÉGLEGESÍTÉSE"; document.getElementById('btn-finalize').disabled = false;
+                    showAlert("Hiba", "Hiba az Összesített tábla mentése során: " + res.msg);
+                }
+            }).saveToOsszesitett(exportData);
+        }
+
+        function confirmFinalize() { document.getElementById('confirmModal').style.display = 'flex'; }
+        function closeModal() { document.getElementById('confirmModal').style.display = 'none'; }
+        function showAlert(t, m) { if(!m) {m = t; t = "Értesítés";} document.getElementById('alertTitle').innerText = t; document.getElementById('alertMessage').innerText = m; document.getElementById('alertModal').style.display = 'flex'; }
+        function closeAlert() { document.getElementById('alertModal').style.display = 'none'; }
+        
+        function openElzarasTerminal() {
+            if (isSaved) { google.script.run.withSuccessHandler(function() { google.script.host.close(); }).elzarasTerminalMegnyitasa();
+            } else {
+                if(confirm("Még nem mentetted a szabásjegyzéket! Biztosan átlépsz az Élzárás terminálra mentés nélkül?")) {
+                    google.script.run.withSuccessHandler(function() { google.script.host.close(); }).elzarasTerminalMegnyitasa();
+                }
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Verziókezelési és dokumentációs fájlok ne kerüljenek az Apps Script-projektbe
+**/.git/**
+**/.github/**
+.gitignore
+.claspignore
+.clasprc.json
+README.md
+privacyPolicy.md
+node_modules/**
+**/*.log
