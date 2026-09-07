@@ -1,0 +1,23 @@
+flowchart TD
+    A(["Rendelési folyamat indítása"]) --> B["Munkafelvételi űrlap megnyitása"]
+    B --> C["Ügyfél- és rendelési adatok rögzítése"]
+    C --> D{"Kötelező adatok rendben?"}
+    D -- "Nem" --> E["Hiba jelzése és javítás"]
+    E --> C
+    D -- "Igen" --> F["Rendelés mentése a Google Táblázatba"]
+    F --> G["Munkalapok / dokumentumok előállítása"]
+    G --> H["Rendelés átadása a műhelynek"]
+    H --> I["Szabászati feladat kiválasztása"]
+    I --> J["Gyártási adatok és státusz frissítése"]
+    J --> K{"Elkészült a munka?"}
+    K -- "Nem" --> I
+    K -- "Igen" --> L["Lezárási felület megnyitása"]
+    L --> M["Lezárási adatok ellenőrzése"]
+    M --> N{"Lezárható?"}
+    N -- "Nem" --> O["Hiányzó vagy hibás adat javítása"]
+    O --> M
+    N -- "Igen" --> P["Végleges státusz és időpont mentése"]
+    P --> Q["Kapcsolódó dokumentumok rendezése"]
+    Q --> R(["Rendelés lezárva"])
+
+    S["Időzített biztonsági mentés"] --> T["Táblázatmásolat létrehozása a Drive-ban"]

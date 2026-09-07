@@ -1,0 +1,47 @@
+flowchart LR
+    U1["Irodai felhasználó"]
+    U2["Műhely / szabászat"]
+    U3["Cégvezető"]
+
+    subgraph UI["HTML felületek"]
+        MF["Munkafelvétel"]
+        EL["Lezárás"]
+        SZ["Szabászat modul"]
+        ST["Szabászat terminál"]
+        WF["Workshop fedlap"]
+    end
+
+    subgraph GAS["Google Apps Script backend"]
+        BM["Backend_Munkafelvetel"]
+        BE["Backend_Elzaras"]
+        BS["Backend_Szabaszat_Terminal"]
+        BK["Backup"]
+    end
+
+    subgraph DATA["Google Workspace adatok"]
+        GS["Google Táblázat\nmegrendelések és státuszok"]
+        GD["Google Drive\ndokumentumok és mentések"]
+        TR["Telepített triggerek"]
+    end
+
+    U1 --> MF
+    U1 --> EL
+    U2 --> SZ
+    U2 --> ST
+    U2 --> WF
+    U3 --> GS
+
+    MF --> BM
+    EL --> BE
+    SZ --> BS
+    ST --> BS
+    WF --> BM
+
+    BM <--> GS
+    BE <--> GS
+    BS <--> GS
+    BM --> GD
+    BE --> GD
+    BK --> GD
+    TR --> BK
+
